@@ -1,0 +1,3987 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IE Chair 組裝線即時監控與數位孿生模擬中心</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #1e293b;
+      --head: #0f172a;
+      --mut: #64748b;
+      --line: #e2e8f0;
+      --pri: #2563eb;
+      --pri-dk: #1d4ed8;
+      --teal: #0f766e;
+      --purple: #7c3aed;
+      --danger: #dc2626;
+      --ok: #16a34a;
+      --warn: #ca8a04;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      max-width: 1320px; margin: 24px auto; padding: 0 18px 48px;
+      color: var(--ink); background: var(--bg); line-height: 1.5;
+    }
+    h1, h2, h3 { color: var(--head); }
+    .top-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .mode-switcher {
+      display: inline-flex; gap: 6px; background: #e2e8f0; padding: 4px; border-radius: 12px;
+    }
+    .mode-switcher button {
+      border: none; background: transparent; color: #475569; font-weight: 700;
+      padding: 8px 16px; border-radius: 9px; cursor: pointer; font-size: 14px;
+    }
+    .mode-switcher button.active {
+      background: #0f172a; color: #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+    }
+    .control-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      background: var(--card); padding: 14px 16px; border-radius: 12px;
+      border: 1px solid var(--line); margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    }
+    select, button, input[type="text"], input[type="number"], input[type="password"] {
+      font-size: 14px; padding: 7px 12px; border-radius: 8px;
+      border: 1px solid #cbd5e1; background: #fff; color: var(--ink);
+    }
+    button { cursor: pointer; font-weight: 600; transition: all 0.15s; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--pri); color: #fff; border: none; }
+    .btn-primary:hover:not(:disabled) { background: var(--pri-dk); }
+    .btn-edit { background: var(--purple); color: #fff; border: none; }
+    .btn-edit:hover:not(:disabled) { background: #6d28d9; }
+    .btn-danger { background: var(--danger); color: #fff; border: none; }
+    .btn-secondary { background: #0284c7; color: #fff; border: none; }
+    .btn-teal { background: var(--teal); color: #fff; border: none; }
+    .btn-ghost { background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; }
+
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #ecfdf5; border: 1px solid #a7f3d0;
+      color: #065f46; padding: 5px 12px; border-radius: 20px;
+      font-size: 13px; font-weight: 700;
+    }
+    .live-badge.offline {
+      background: #fef3c7; border-color: #fcd34d; color: #92400e;
+    }
+    .pulse-dot {
+      width: 9px; height: 9px; background-color: #10b981;
+      border-radius: 50%; display: inline-block;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse 1.8s infinite;
+    }
+    .live-badge.offline .pulse-dot {
+      background-color: #f59e0b; animation: none;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1.1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .card {
+      background: var(--card); border-radius: 12px; padding: 20px;
+      margin-bottom: 22px; border: 1px solid var(--line);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    }
+    #flowchartContainer {
+      width: 100%; min-height: 200px; overflow-x: auto;
+      display: flex; justify-content: center; align-items: center;
+      background: #ffffff; border-radius: 8px; padding: 15px;
+    }
+    .legend {
+      display: flex; gap: 15px; font-size: 13px; color: var(--mut);
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .color-box { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+
+    .tw { overflow-x: auto; }
+    table {
+      width: 100%; border-collapse: collapse; margin-top: 8px;
+      background: #fff; border-radius: 8px; overflow: hidden;
+    }
+    th, td {
+      border: 1px solid var(--line); padding: 9px 10px; text-align: center;
+      font-size: 13.5px;
+    }
+    th { background: #f1f5f9; color: #475569; font-weight: 700; }
+    tr:nth-child(even) { background: #f8fafc; }
+
+    .modal {
+      display: none; position: fixed; z-index: 100; left: 0; top: 0;
+      width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(2px); overflow-y: auto;
+    }
+    .modal-content {
+      background: #fff; margin: 36px auto; padding: 24px;
+      border-radius: 14px; max-width: 680px; width: 92%;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.25);
+    }
+    .flow-row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+      background: #f8fafc; padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0;
+      flex-wrap: wrap;
+    }
+
+    /* 數位孿生工廠暗色畫布與控制台 */
+    .dt-card {
+      background: #0f172a; color: #e2e8f0; border-color: #1e293b;
+    }
+    .dt-card h2, .dt-card h3 { color: #f8fafc; }
+    .dt-kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; margin: 12px 0;
+    }
+    .dt-kpi {
+      background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px;
+    }
+    .dt-kpi b { display: block; font-size: 22px; color: #38bdf8; }
+    .dt-kpi.good b { color: #4ade80; }
+    .dt-kpi.bad b { color: #f87171; }
+    .dt-kpi span { font-size: 12px; color: #94a3b8; }
+    #facWrap {
+      position: relative; width: 100%; overflow-x: auto;
+      background: #090d16; border: 1px solid #1e293b; border-radius: 12px;
+    }
+    #fac { position: relative; height: 320px; min-width: 660px; }
+    #fac canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #facTooltip {
+      display: none; position: absolute; pointer-events: none; z-index: 20;
+      background: rgba(15, 23, 42, 0.96); color: #f8fafc; border: 1px solid #38bdf8;
+      border-radius: 8px; padding: 8px 12px; font-size: 12px; line-height: 1.5;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+    }
+    .sb {
+      display: flex; height: 10px; border-radius: 5px; overflow: hidden;
+      background: #e2e8f0; min-width: 110px;
+    }
+    .sb i { display: block; height: 100%; }
+    .hb {
+      display: grid; grid-template-columns: 70px 1fr 110px; gap: 8px;
+      align-items: center; font-size: 13px; margin: 6px 0;
+    }
+    .hb .t { height: 12px; background: #e2e8f0; border-radius: 6px; overflow: hidden; }
+    .hb .t i { display: block; height: 100%; background: #0d9488; border-radius: 6px; }
+    #toast {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 99px;
+      font-weight: 700; font-size: 13px; opacity: 0; transition: 0.25s;
+      pointer-events: none; z-index: 200; box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    #toast.on { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="top-header">
+    <div>
+      <h1 style="margin:0; font-size:24px;">🪑 IE Chair 組裝線即時監控與數位孿生中心</h1>
+      <div style="font-size:13px; color:#64748b; margin-top:2px;">Supabase 雲端即時監控 × 事件溯源 WIP 階梯圖 × 離散事件模擬（DES）數位孿生</div>
+    </div>
+    <div class="mode-switcher" role="tablist">
+      <button id="tabMonitorBtn" class="active" onclick="switchMainView('monitor')">📡 即時監控看板</button>
+      <button id="tabTwinBtn" onclick="switchMainView('twin')">🏭 數位孿生模擬工廠</button>
+    </div>
+  </div>
+
+  <!-- 頂部全域控制列（嚴格對齊 1_4.txt 連線架構與場次隔離） -->
+  <div class="control-bar">
+    <label><strong>組別：</strong></label>
+    <select id="groupSelect"></select>
+    <button id="bindGroupUrlBtn" type="button" onclick="bindCurrentGroupUrl()" style="padding:6px 10px; font-size:12px; border-color:#93c5fd; background:#eff6ff; color:#1d4ed8;" title="將此視窗與網址永久鎖定為目前選取的組別">📌 鎖定此組別</button>
+    <span id="lockedGroupBadge" style="display:none; align-items:center; gap:4px; padding:5px 10px; font-size:13px; font-weight:800; border-radius:8px; background:#eff6ff; color:#1d4ed8; border:1px solid #93c5fd;">
+      🔒 專屬組別：<span id="lockedGroupText">G01</span>
+    </span>
+
+    <a id="topGotoQrcodeBtn" href="qrcode.html" style="font-size:13px; font-weight:bold; color:#fff; background:#0284c7; padding:7px 12px; border-radius:8px; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+      🖨️ QR Code 桌牌 ❯
+    </a>
+
+    <button id="loadBtn" class="btn-primary">🔄 手動重新整理</button>
+    <button id="downloadBtn" class="btn-ghost" disabled>📥 下載 CSV</button>
+    <button id="downloadJsonBtn" class="btn-teal" disabled title="下載 Relay JSON 3.0（五表扁平結構）">📦 下載 JSON 3.0</button>
+    <button type="button" class="btn-ghost" onclick="openSupabaseModal()" style="border-color:#0284c7; color:#0369a1;">☁️ 資料庫連線設定</button>
+
+    <div id="connStatusBadge" class="live-badge" title="雲端同步狀態">
+      <span class="pulse-dot"></span>
+      <span id="connStatusText">雲端連線中</span>
+    </div>
+
+    <!-- 實作模式與測試組數 -->
+    <div id="modeControlBox" style="display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; padding:4px 10px; border-radius:8px; flex-wrap:wrap;">
+      <span style="font-size:13px; font-weight:bold; color:#334155;">🎯 實作模式：</span>
+      <span id="readonlyModeBadge" onclick="alert('🔒 實作模式與測試組數僅限管理員調整，請點擊右側「現場看板模式 (點擊解鎖管理)」解鎖。')" style="display:inline-flex; align-items:center; gap:4px; padding:4px 10px; font-size:12px; font-weight:bold; border-radius:6px; border:1px solid #d8b4fe; background:#f3e8ff; color:#7e22ce; cursor:pointer;">
+        🔒 🧪 第 1 次測試 (僅管理員可調)
+      </span>
+      <span id="adminModeControls" style="display:none; align-items:center; gap:6px; flex-wrap:wrap;">
+        <button id="modeTestBtn" onclick="changeSystemMode(0)" style="padding:4px 10px; font-size:12px;">🧪 測試練習</button>
+        <span id="testRoundBox" style="display:inline-flex; align-items:center; gap:4px; background:#f3e8ff; padding:2px 8px; border-radius:6px; border:1px solid #d8b4fe;">
+          <span style="font-size:12px; color:#6b21a8; font-weight:bold;">測試組數:</span>
+          <select id="testRoundSelect" onchange="onTestRoundSelectChange(this.value)" style="padding:2px 6px; font-size:12px; font-weight:bold; color:#6b21a8;">
+            <option value="1">第 1 次測試</option>
+            <option value="2">第 2 次測試</option>
+            <option value="3">第 3 次測試</option>
+            <option value="4">第 4 次測試</option>
+            <option value="5">第 5 次測試</option>
+            <option value="6">第 6 次測試</option>
+            <option value="7">第 7 次測試</option>
+            <option value="8">第 8 次測試</option>
+            <option value="9">第 9 次測試</option>
+            <option value="10">第 10 次測試</option>
+          </select>
+          <button id="confirmTestRoundBtn" type="button" onclick="confirmTestRound()" style="padding:2px 8px; font-size:12px; background:#9333ea; color:#fff; border:none;">✅ 確認</button>
+        </span>
+        <button id="modeOfficialBtn" onclick="changeSystemMode(1)" style="padding:4px 10px; font-size:12px;">🏆 正式實作 (評分)</button>
+        <span id="modeScopeBadge" style="padding:3px 8px; font-size:11px; font-weight:bold; border-radius:6px; background:#eff6ff; color:#1d4ed8; border:1px solid #93c5fd;">🎯 僅影響本組</span>
+      </span>
+    </div>
+
+    <div id="adminControlsArea" style="display:flex; align-items:center; gap:8px; margin-left:auto; flex-wrap:wrap;">
+      <button id="adminToggleBtn" onclick="toggleAdmin()" class="btn-ghost" style="font-size:13px;">🔒 現場看板模式 (點擊解鎖管理)</button>
+      <div id="adminCooldownBox" style="display:none; align-items:center; gap:6px; background:#eff6ff; padding:4px 10px; border-radius:8px; border:1px solid #93c5fd;">
+        <span style="font-size:12px; color:#1e40af; font-weight:bold;">🛡️ 開工防呆:</span>
+        <select id="systemCooldownSelect" onchange="changeSystemCooldown()" style="padding:2px 6px; font-size:12px;">
+          <option value="1">1 秒</option><option value="2">2 秒</option><option value="3" selected>3 秒</option><option value="4">4 秒</option><option value="5">5 秒</option>
+        </select>
+        <span style="font-size:12px; color:#065f46; font-weight:bold;">⏳ 完工冷卻:</span>
+        <select id="systemFinishCooldownSelect" onchange="changeSystemCooldown()" style="padding:2px 6px; font-size:12px;">
+          <option value="1">1 秒</option><option value="2">2 秒</option><option value="3">3 秒</option><option value="4" selected>4 秒</option><option value="5">5 秒</option>
+        </select>
+      </div>
+      <button id="groupConfigModalBtn" onclick="openGroupConfigModal()" style="display:none; font-size:12px; background:#ccfbf1; color:#0f766e; border-color:#0f766e;">⚙️ 組別設定</button>
+      <button id="openFlowEditorBtn" class="btn-edit" style="display:none; font-size:13px;">🛠️ 自訂本組工站順序</button>
+      <button id="deleteAllBtn" class="btn-danger" style="display:none; font-size:13px;">🗑️ 清空本場次紀錄</button>
+      <button id="deleteEntireGroupBtn" class="btn-danger" style="display:none; font-size:13px; background:#991b1b;">💥 刪除本組全部數據</button>
+    </div>
+    <span id="status" style="font-size:12.5px; color:#64748b;">準備就緒</span>
+  </div>
+
+  <!-- ==================== 視圖 A：即時監控看板 ==================== -->
+  <div id="monitorView">
+    <!-- 區塊 1：工站流程順序圖與 站前/站後 WIP 看板 -->
+    <div class="card" id="flowCard">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h2 style="margin:0; font-size:18px;">
+            1. 工站順序圖與在製品 (WIP) 即時看板
+            <span id="flowGroupTitleBadge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #93c5fd; padding:2px 10px; border-radius:8px; font-size:15px; margin-left:6px;">【G02】</span>
+          </h2>
+          <div style="display:inline-flex; align-items:center; gap:6px; background:#faf5ff; border:1px solid #d8b4fe; padding:4px 10px; border-radius:8px;">
+            <span style="font-size:12px; font-weight:bold; color:#6b21a8;">👁️ 檢視場次：</span>
+            <select id="flowViewRoundSelect" onchange="onFlowViewRoundChange(this.value)" style="padding:2px 8px; font-size:12px; font-weight:bold; color:#6b21a8;">
+              <option value="AUTO">🎯 自動跟隨目前場次</option>
+              <option value="OFFICIAL">🏆 檢視：正式實作 (評分)</option>
+              <option value="1">🧪 檢視：第 1 次測試</option>
+              <option value="2">🧪 檢視：第 2 次測試</option>
+              <option value="3">🧪 檢視：第 3 次測試</option>
+              <option value="4">🧪 檢視：第 4 次測試</option>
+              <option value="5">🧪 檢視：第 5 次測試</option>
+              <option value="6">🧪 檢視：第 6 次測試</option>
+              <option value="7">🧪 檢視：第 7 次測試</option>
+              <option value="8">🧪 檢視：第 8 次測試</option>
+              <option value="9">🧪 檢視：第 9 次測試</option>
+              <option value="10">🧪 檢視：第 10 次測試</option>
+            </select>
+            <span id="flowViewRoundStatusTag" style="font-size:11px; font-weight:bold; color:#7e22ce; background:#f3e8ff; padding:2px 6px; border-radius:4px;">目前場次</span>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" class="btn-teal" onclick="syncLiveToTwin(true)" style="font-size:13px;" title="將目前本組實測 CT、CV 與拓撲一鍵帶入數位孿生工廠執行模擬">🚀 帶入數位孿生模擬 ❯</button>
+          <button id="editFlowInCardBtn" onclick="openFlowModal()" style="display:none; font-size:13px; color:#7c3aed; background:none; border:none; text-decoration:underline;">✏️ 修改此順序圖</button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><span class="color-box" style="background:#dcfce7; border:1px solid #16a34a;"></span> 🟢 綠燈：流暢正常（起點原料無限或站前物料充足）</div>
+        <div class="legend-item"><span class="color-box" style="background:#fef9c3; border:1px solid #ca8a04;"></span> 🟡 黃燈：Starved 缺料（非起點工站站前齊套數為 0）</div>
+        <div class="legend-item"><span class="color-box" style="background:#f3e8ff; border:2px solid #9333ea;"></span> 🟣 紫燈：Blocked 滿載阻塞（下游半成品達 maxWip 上限）</div>
+        <div class="legend-item"><span class="color-box" style="background:#fee2e2; border:2px solid #dc2626;"></span> 🚨 紅燈：Bottleneck 瓶頸站（實測平均 Cycle Time 最大值）</div>
+      </div>
+      <div id="flowchartContainer"><div style="color:#94a3b8;">載入流程圖中...</div></div>
+    </div>
+
+    <!-- 區塊 2：工站統計摘要 -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 style="margin:0; font-size:18px;">2. 統計摘要與產線 Cycle Time 分析（依工站）</h2>
+        <span style="font-size:13px; color:#475569; background:#f1f5f9; padding:4px 10px; border-radius:6px;">🎯 產線瓶頸判定：<b>該組實測平均 Cycle Time 之最大值</b></span>
+      </div>
+      <p style="color:#64748b; font-size:13.5px; margin:6px 0 10px 0;">
+        說明：<b>本次生產活動 Cycle Time = 該次活動總耗時（首件開工至末件完工）÷ 共產出成品組數</b>。等待時間 = 站內換件閒置 + 下游等料飢餓時間。稼動率 = 作業時間 ÷（作業時間 + 等待時間）。
+      </p>
+
+      <div id="taktTimeBanner" style="background:linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border:1px solid #7dd3fc; border-radius:10px; padding:12px 16px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:18px;">⏱️</span>
+            <span style="font-weight:800; color:#0369a1; font-size:15px;">本次生產活動 Cycle Time 計算分析</span>
+            <span id="taktRoundTag" style="font-size:12px; font-weight:bold; padding:2px 8px; border-radius:6px; background:#fff; color:#0284c7; border:1px solid #bae6fd;">--</span>
+          </div>
+          <span style="font-size:12px; color:#0369a1; font-weight:600;">📐 公式：Cycle Time = 該次活動總生產時間 ÷ 共產出組數</span>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">
+          <div style="background:#fff; border:1px solid #bae6fd; border-radius:8px; padding:10px 12px;">
+            <div style="font-size:12px; color:#64748b; font-weight:bold;">📦 共產出組數 (總成品數)</div>
+            <div id="taktOutputCountText" style="font-size:22px; font-weight:800; color:#0f172a; margin-top:2px;">0 組</div>
+            <div id="taktOutputSubText" style="font-size:11px; color:#64748b; margin-top:2px;">依終點工站累計完工數</div>
+          </div>
+          <div style="background:#fff; border:1px solid #bae6fd; border-radius:8px; padding:10px 12px;">
+            <div style="font-size:12px; color:#64748b; font-weight:bold;">⏳ 該次生產活動總耗時</div>
+            <div id="taktTotalTimeText" style="font-size:22px; font-weight:800; color:#0f172a; margin-top:2px;">0.0 秒</div>
+            <div id="taktTimeRangeText" style="font-size:11px; color:#64748b; margin-top:2px;">首件開工 ➔ 末件完工</div>
+          </div>
+          <div style="background:#ecfeff; border:2px solid #06b6d4; border-radius:8px; padding:10px 12px;">
+            <div style="font-size:12px; color:#0e7490; font-weight:bold;">🎯 本次生產活動 Cycle Time</div>
+            <div id="taktValueText" style="font-size:24px; font-weight:900; color:#0891b2; margin-top:2px;">-- 秒/組</div>
+            <div id="taktFormulaDetailText" style="font-size:11px; color:#0e7490; margin-top:2px; font-weight:600;">尚無產出組數</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="bottleneckBanner" style="display:none; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 14px; margin-bottom:12px; align-items:center; gap:8px;">
+        <span style="font-size:20px;">🚨</span>
+        <span style="font-weight:bold; color:#991b1b;" id="bottleneckBannerText">本組產線瓶頸站：--</span>
+      </div>
+
+      <div class="tw">
+        <table id="statTable">
+          <thead>
+            <tr>
+              <th>Station</th>
+              <th>生產料號</th>
+              <th>筆數</th>
+              <th>平均 Cycle Time (秒)</th>
+              <th>CT 標準差 / CV</th>
+              <th>與本次 Cycle Time 比較</th>
+              <th>總作業時間 (秒)</th>
+              <th>平均等待時間 (秒)</th>
+              <th>總等待時間 (秒)</th>
+              <th>稼動率 (%)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 區塊 3：事件溯源 WIP / Starved 時間軸分析 -->
+    <div class="card" id="ieWipDashboard" style="border:1px solid #99f6e4;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <h2 style="margin:0; font-size:18px;">3. 事件溯源 WIP / Starved 時間軸分析</h2>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button type="button" onclick="ieManualBackfillCurrentRun()" class="btn-teal" style="font-size:13px;">📥 由歷史 Event 匯入/重建 WIP 表並畫圖</button>
+          <button type="button" onclick="ieCloseSelectedRun()" id="ieCloseRunBtn" class="btn-secondary" style="display:none; font-size:13px;">結束本次觀測</button>
+        </div>
+      </div>
+      <p id="ieWipStatus" style="font-size:13px; color:#64748b; margin:10px 0;">尚未建立本場次 WIP 事件紀錄</p>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px;">
+        <div style="padding:12px; background:#f0fdfa; border-radius:8px; border:1px solid #ccfbf1;"><small style="color:#0f766e; font-weight:700;">平均站間 WIP（時間加權）</small><div id="ieAvgWip" style="font-size:24px; font-weight:800; color:#0f172a;">--</div></div>
+        <div style="padding:12px; background:#f0fdfa; border-radius:8px; border:1px solid #ccfbf1;"><small style="color:#0f766e; font-weight:700;">全線最高同時 WIP</small><div id="ieMaxWip" style="font-size:24px; font-weight:800; color:#0f172a;">--</div></div>
+        <div style="padding:12px; background:#fffbeb; border-radius:8px; border:1px solid #fef08a;"><small style="color:#92400e; font-weight:700;">全線各站累計 Starved 時間</small><div id="ieStarvedTotal" style="font-size:24px; font-weight:800; color:#92400e;">--</div></div>
+        <div style="padding:12px; background:#fffbeb; border-radius:8px; border:1px solid #fef08a;"><small style="color:#92400e; font-weight:700;">平均每次 Starved 秒數</small><div id="ieStarvedAvg" style="font-size:24px; font-weight:800; color:#92400e;">--</div></div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:14px 0 8px;">
+        <label for="ieWipBufferSelect" style="font-weight:700;">WIP 階梯圖：</label>
+        <select id="ieWipBufferSelect" onchange="ieDrawSelectedWipChart()"><option value="TOTAL">全線合計</option></select>
+        <label for="ieWipXAxisMode" style="font-size:13px; color:#475569; font-weight:600;">橫軸顯示：</label>
+        <select id="ieWipXAxisMode" onchange="ieDrawSelectedWipChart()" style="font-size:13px;">
+          <option value="BOTH" selected>⏱️ 開工經過秒數 ＋ 實際時間</option>
+          <option value="ELAPSED">⏱️ 僅顯示開工經過秒數 (0s ~ Ns)</option>
+          <option value="CLOCK">🕒 僅顯示實際時鐘時間 (HH:MM:SS)</option>
+        </select>
+        <button type="button" class="btn-ghost" onclick="ieExportWipCsv()">匯出 WIP CSV</button>
+        <span style="font-size:12px; color:#0f766e; background:#f0fdfa; border:1px solid #99f6e4; padding:4px 10px; border-radius:999px; margin-left:auto;">💡 超過 600 秒中場空窗自動折疊；游標移至圓點可檢視詳細事件</span>
+      </div>
+
+      <div id="ieWipChart" style="position:relative; overflow-x:auto; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:12px; min-height:260px;">
+        <span style="color:#64748b; font-size:13px;">等待實際加工事件</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:16px; margin-top:14px;">
+        <div>
+          <h3 style="font-size:15px; margin-bottom:5px;">各 Buffer 平均與最大 WIP</h3>
+          <div class="tw"><table id="ieBufferStats"><thead><tr><th>Buffer</th><th>目前 WIP</th><th>時間加權平均 WIP</th><th>最大 WIP</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div>
+          <h3 style="font-size:15px; margin-bottom:5px;">各站 Starved / 齊套待開工 (Ready)</h3>
+          <div class="tw"><table id="ieStarvedStats"><thead><tr><th>工站</th><th>Starved 次數</th><th>累計 Starved 秒</th><th>平均每次秒數</th><th>累計 Ready 待工秒</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <h3 style="font-size:15px; margin-bottom:5px;">線外 Rework 時間／成本</h3>
+        <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap; background:#f0fdfa; border-radius:8px; padding:10px 14px; border:1px solid #ccfbf1;">
+          <span id="ieReworkSummary" style="font-size:13px;">尚無重工紀錄</span>
+          <label for="ieReworkHourlyCost" style="font-size:13px;">假設人工成本（元／小時）：</label>
+          <input id="ieReworkHourlyCost" type="number" min="0" step="1" value="0" style="width:95px;" onchange="ieUpdateReworkCost()">
+          <strong id="ieReworkCost" style="color:#0f766e;">估計成本：0.00 元</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- 區塊 4：詳細數據 Event Log -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:18px;">4. 詳細生產歷程數據 (Event Log)</h2>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span style="font-size:13px; color:#475569; font-weight:bold;">數據篩選：</span>
+          <button id="filterAllBtn" onclick="setTableFilter('ALL')" style="padding:4px 10px; font-size:12px;">🔘 全部 (<span id="countAll">0</span>)</button>
+          <button id="filterOfficialBtn" onclick="setTableFilter('OFFICIAL')" style="padding:4px 10px; font-size:12px;">🏆 僅看正式 (<span id="countOfficial">0</span>)</button>
+          <button id="filterTestBtn" onclick="setTableFilter('TEST')" style="padding:4px 10px; font-size:12px;">🧪 僅看測試 (<span id="countTest">0</span>)</button>
+          <select id="filterTestRoundSelect" onchange="setTestRoundTableFilter(this.value)" style="padding:3px 8px; font-size:12px;">
+            <option value="ALL_TEST">🔍 測試場次：全部測試 (1~10次)</option>
+            <option value="1">🧪 僅看：第 1 次測試</option>
+            <option value="2">🧪 僅看：第 2 次測試</option>
+            <option value="3">🧪 僅看：第 3 次測試</option>
+            <option value="4">🧪 僅看：第 4 次測試</option>
+            <option value="5">🧪 僅看：第 5 次測試</option>
+            <option value="6">🧪 僅看：第 6 次測試</option>
+            <option value="7">🧪 僅看：第 7 次測試</option>
+            <option value="8">🧪 僅看：第 8 次測試</option>
+            <option value="9">🧪 僅看：第 9 次測試</option>
+            <option value="10">🧪 僅看：第 10 次測試</option>
+          </select>
+        </div>
+      </div>
+      <div class="tw">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Group</th>
+              <th>Product</th>
+              <th>Station</th>
+              <th>工站料號</th>
+              <th>開工齊套數</th>
+              <th>日期</th>
+              <th>開始時間</th>
+              <th>結束時間</th>
+              <th>作業秒數</th>
+              <th>完工累計</th>
+              <th>狀態</th>
+              <th class="admin-only" style="display:none;">操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 視圖 B：離散事件模擬（DES）數位孿生工廠 ==================== -->
+  <div id="twinView" style="display:none;">
+    <div class="card dt-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0; font-size:18px;">🏭 數位孿生模擬工廠 <span id="dtSrcBadge" style="font-size:13px; color:#38bdf8; font-weight:600; margin-left:6px;">目前：7 站（改良後預設）</span></h2>
+          <div style="font-size:12.5px; color:#94a3b8; margin-top:2px;">支援多上游齊套匯流、有限緩衝區阻塞回推（Blocking）、Wright 學習曲線、Gamma 分配抽樣與 Buffer 容量掃描</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn-teal" onclick="syncLiveToTwin(false)">📡 同步本組實測 CT / CV</button>
+          <button type="button" class="btn-ghost" onclick="loadDtPreset(9)">套用 9 站（改良前）</button>
+          <button type="button" class="btn-ghost" onclick="loadDtPreset(7)">套用 7 站（改良後）</button>
+          <button type="button" id="dtPlayBtn" class="btn-primary">⏸ 暫停</button>
+          <button type="button" id="dtRstBtn" class="btn-ghost">⟲ 重播</button>
+          <select id="dtSpdSel" aria-label="播放速度" style="background:#1e293b; color:#f8fafc; border-color:#334155;">
+            <option value="1">×1</option>
+            <option value="2">×2</option>
+            <option value="5" selected>×5</option>
+            <option value="10">×10</option>
+            <option value="30">×30</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="facWrap">
+        <div id="fac"><canvas id="cv"></canvas></div>
+        <div id="facTooltip"></div>
+      </div>
+      <input id="tl" type="range" min="0" max="1000" value="0" style="width:100%; margin-top:10px; accent-color:#38bdf8; cursor:pointer;" aria-label="模擬時間軸">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:6px; font-size:13px;">
+        <div id="dtClock" style="font-family:monospace; font-weight:700; color:#38bdf8;">0:00 / 0:00</div>
+        <div style="display:flex; gap:14px; flex-wrap:wrap; color:#cbd5e1;">
+          <span>🟢 作業中 (Busy)</span>
+          <span>🟡 飢餓等料 (Starved)</span>
+          <span>🔴 滿載阻塞 / 瓶頸 (Blocked / Bottleneck)</span>
+          <span>🟤 緩衝區半成品</span>
+          <span>💡 點擊畫布上的工站可查看即時明細</span>
+        </div>
+      </div>
+
+      <div id="dtVerdict" style="margin-top:12px;"></div>
+      <div class="dt-kpis" id="dtKpis"></div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap:18px;">
+      <!-- 左側：模擬參數與有限緩衝區設定 -->
+      <div class="card">
+        <h2 style="margin:0 0 10px; font-size:17px;">⚙️ 工站模擬參數與學習曲線</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:10px; font-size:13px;">
+          <label>投入套數 <input id="dtN" type="number" min="0" value="20" style="width:68px;"></label>
+          <label>模擬上限(分) <input id="dtH" type="number" min="0" step="5" value="0" style="width:68px;" title="0 代表跑完投入套數為止"></label>
+          <label>重複模擬次數 <input id="dtR" type="number" min="1" max="500" value="30" style="width:68px;"></label>
+          <label>亂數種子 <input id="dtSeed" type="number" min="1" value="1" style="width:68px;"></label>
+          <button type="button" class="btn-primary" onclick="runDigitalTwin()">▶ 重新執行模擬</button>
+        </div>
+
+        <div class="tw">
+          <table id="dtStationTable">
+            <thead>
+              <tr>
+                <th>工站</th>
+                <th>平均 CT(s)</th>
+                <th>CV</th>
+                <th>人數</th>
+                <th>新手學習</th>
+                <th>首件倍率 f0</th>
+                <th>學習率 lr</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <h3 style="font-size:15px; margin:16px 0 6px;">📦 站間有限緩衝區（Buffer 容量上限與初始預置）</h3>
+        <div class="tw">
+          <table id="dtEdgeTable">
+            <thead>
+              <tr>
+                <th>流向緩衝區</th>
+                <th>容量上限 cap</th>
+                <th>初始預置 init</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 右側：各站統計與 Buffer 容量掃描 -->
+      <div class="card">
+        <h2 style="margin:0 0 10px; font-size:17px;">📊 數位孿生多回合平均績效（R 次複製）</h2>
+        <div class="tw">
+          <table id="dtResultTable">
+            <thead>
+              <tr>
+                <th>工站</th>
+                <th>時間分佈（作業/阻塞/飢餓）</th>
+                <th>作業%</th>
+                <th>阻塞%</th>
+                <th>飢餓%</th>
+                <th>站前WIP</th>
+                <th>最多WIP</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:18px; padding-top:14px; border-top:1px solid #e2e8f0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <h3 style="margin:0; font-size:15px;">🔬 Buffer 容量敏感度掃描（0 ~ 10 件）</h3>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <select id="dtSweepEdgeSelect" style="font-size:13px;"></select>
+              <button type="button" class="btn-teal" onclick="runBufferSweep()" style="font-size:13px;">開始掃描</button>
+            </div>
+          </div>
+          <div id="dtSweepOut" style="font-size:13px; color:#64748b;">選擇一條緩衝區連線並點擊「開始掃描」，觀察不同緩衝容量對產出率與在製品之影響。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈跳視窗 1：Supabase 雲端資料庫連線設定 ==================== -->
+  <div id="supabaseModal" class="modal">
+    <div class="modal-content" style="max-width:560px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">☁️ Supabase 雲端資料庫連線設定</h3>
+        <button type="button" onclick="closeSupabaseModal()" class="btn-ghost" style="padding:4px 10px;">✕ 關閉</button>
+      </div>
+      <div style="font-size:13px; color:#475569; background:#f0f9ff; border:1px solid #bae6fd; padding:10px 12px; border-radius:8px; margin-bottom:12px; line-height:1.6;">
+        請貼上老師提供的 Supabase Project URL 與 Anon / Publishable Key。設定會儲存於瀏覽器 <code>localStorage</code>，並立即切換即時輪詢連線。
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <label style="font-size:13px; font-weight:bold;">
+          Supabase Project URL：
+          <input type="text" id="cfgSupabaseUrlInput" placeholder="https://xxxx.supabase.co" style="width:100%; margin-top:4px; font-family:monospace;">
+        </label>
+        <label style="font-size:13px; font-weight:bold;">
+          Supabase Anon / Publishable Key：
+          <input type="text" id="cfgSupabaseKeyInput" placeholder="sb_publishable_... 或 eyJ..." style="width:100%; margin-top:4px; font-family:monospace;">
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+          <input type="checkbox" id="cfgOfflineModeCheck">
+          <span>啟用離線展示模式（暫停雲端輪詢，使用內建範例資料或純本機操作）</span>
+        </label>
+      </div>
+      <div style="display:flex; justify-content:space-between; gap:8px; margin-top:16px; flex-wrap:wrap;">
+        <button type="button" class="btn-ghost" onclick="resetDefaultSupabaseConfig()">恢復預設連線參數</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-ghost" onclick="closeSupabaseModal()">取消</button>
+          <button type="button" class="btn-primary" onclick="saveSupabaseConfig()">💾 儲存並立即連線</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈跳視窗 2：工站自訂編輯器 ==================== -->
+  <div id="flowModal" class="modal">
+    <div class="modal-content" style="max-width:720px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+        <h3 id="flowModalTitle" style="margin:0;">🛠️ 自訂工站前後流向關係</h3>
+        <span id="flowModalRoundBadge" style="font-size:12px; font-weight:bold; background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe; padding:3px 10px; border-radius:999px;">目前場次專用流程</span>
+      </div>
+      <div style="font-size:12px; color:#64748b; margin-bottom:8px;">
+        💡 支援單線串聯、多上游齊套匯流（Merge）與多下游分流（Split）。每次測試（第 1~10 次）與正式實作皆可擁有獨立流程與備料設定。
+      </div>
+      <div id="flowRowsContainer" style="max-height:220px; overflow-y:auto; margin:10px 0;"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" onclick="addFlowRow()" class="btn-secondary">+ 新增銜接關係</button>
+        <button type="button" onclick="presetStandardFlow()" class="btn-ghost">恢復 ST01→ST10 標準直線</button>
+      </div>
+
+      <div style="margin-top:16px; padding:12px; background:#fffbeb; border:1px solid #fde68a; border-radius:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+          <div style="font-weight:bold; color:#92400e; font-size:14px;">📦 各工站站前可用物料、WIP 上限與分流設定：</div>
+          <span id="modalStationCountBadge" style="font-size:12px; color:#b45309; background:#fef3c7; border:1px solid #fcd34d; padding:2px 8px; border-radius:12px; font-weight:bold;"></span>
+        </div>
+        <div id="modalRawConfigContainer" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap:8px;"></div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+        <button type="button" class="btn-ghost" onclick="closeFlowModal()">取消</button>
+        <button type="button" onclick="saveCustomFlow()" class="btn-primary">💾 儲存並立即更新流程圖</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈跳視窗 3：管理員雲端組別設定 ==================== -->
+  <div id="groupConfigModal" class="modal">
+    <div class="modal-content" style="max-width:520px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; color:#0f766e;">⚙️ 管理員雲端組別設定</h3>
+        <button type="button" onclick="closeGroupConfigModal()" class="btn-ghost" style="padding:4px 10px;">✕ 關閉</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:13px;">
+        <label style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <b>最大組別編號 (G01 ~ G__)：</b>
+          <input type="number" id="cfgMaxGroupInput" min="1" max="99" value="50" style="width:110px;">
+        </label>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <b>TA 測試組區間：</b>
+          <div style="display:flex; align-items:center; gap:6px;">
+            G<input type="number" id="cfgTaStartInput" min="1" max="99" value="23" style="width:62px;"> ~
+            G<input type="number" id="cfgTaEndInput" min="1" max="99" value="25" style="width:62px;">
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button type="button" onclick="closeGroupConfigModal()" class="btn-ghost">取消</button>
+        <button type="button" onclick="saveGroupConfigToCloud()" class="btn-teal">☁️ 儲存並同步雲端</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+<script>
+// ==================== 1. Supabase 連線組態區（完全對齊 1_4.txt 架構） ====================
+const DEFAULT_SUPABASE_URL = "https://dnbngzuwaltmkalfyydk.supabase.co";
+const DEFAULT_SUPABASE_KEY = "sb_publishable_DeHuWKMzk_smJiNPn4XJfw_-q0MiP-s";
+
+let SUPABASE_URL = (localStorage.getItem("ie_chair_supabase_url") || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, "");
+let SUPABASE_KEY = (localStorage.getItem("ie_chair_supabase_key") || DEFAULT_SUPABASE_KEY).trim();
+let isOfflineDemoMode = localStorage.getItem("ie_chair_offline_mode") === "1";
+
+function getSbHeaders(extra = {}) {
+  return {
+    apikey: SUPABASE_KEY,
+    Authorization: "Bearer " + SUPABASE_KEY,
+    ...extra
+  };
+}
+
+function updateConnBadge(isOnline, labelText) {
+  const badge = document.getElementById("connStatusBadge");
+  const textEl = document.getElementById("connStatusText");
+  if (!badge || !textEl) return;
+  if (isOnline) {
+    badge.classList.remove("offline");
+    textEl.textContent = labelText || "雲端即時更新";
+  } else {
+    badge.classList.add("offline");
+    textEl.textContent = labelText || "離線模擬模式";
+  }
+}
+
+function openSupabaseModal() {
+  document.getElementById("cfgSupabaseUrlInput").value = SUPABASE_URL;
+  document.getElementById("cfgSupabaseKeyInput").value = SUPABASE_KEY;
+  document.getElementById("cfgOfflineModeCheck").checked = isOfflineDemoMode;
+  document.getElementById("supabaseModal").style.display = "block";
+}
+
+function closeSupabaseModal() {
+  document.getElementById("supabaseModal").style.display = "none";
+}
+
+function resetDefaultSupabaseConfig() {
+  document.getElementById("cfgSupabaseUrlInput").value = DEFAULT_SUPABASE_URL;
+  document.getElementById("cfgSupabaseKeyInput").value = DEFAULT_SUPABASE_KEY;
+  document.getElementById("cfgOfflineModeCheck").checked = false;
+}
+
+function saveSupabaseConfig() {
+  const newUrl = (document.getElementById("cfgSupabaseUrlInput").value || "").trim().replace(/\/+$/, "");
+  const newKey = (document.getElementById("cfgSupabaseKeyInput").value || "").trim();
+  const offline = document.getElementById("cfgOfflineModeCheck").checked;
+  if (!offline && (!newUrl || !newKey)) {
+    alert("請填入完整的 Supabase URL 與 Anon Key，或勾選「啟用離線展示模式」。");
+    return;
+  }
+  if (newUrl) {
+    SUPABASE_URL = newUrl;
+    localStorage.setItem("ie_chair_supabase_url", newUrl);
+  }
+  if (newKey) {
+    SUPABASE_KEY = newKey;
+    localStorage.setItem("ie_chair_supabase_key", newKey);
+  }
+  isOfflineDemoMode = offline;
+  localStorage.setItem("ie_chair_offline_mode", offline ? "1" : "0");
+  closeSupabaseModal();
+  if (isOfflineDemoMode) {
+    updateConnBadge(false, "離線展示模式");
+    loadOfflineDemoDataset();
+  } else {
+    updateConnBadge(true, "重新連線中...");
+    loadAll(true);
+  }
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.className = "on";
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.className = ""; }, 2600);
+}
+
+// ==================== 2. 視圖切換（即時監控看板 <-> 數位孿生模擬工廠） ====================
+function switchMainView(viewName) {
+  const mon = document.getElementById("monitorView");
+  const twin = document.getElementById("twinView");
+  const btnM = document.getElementById("tabMonitorBtn");
+  const btnT = document.getElementById("tabTwinBtn");
+  if (viewName === "twin") {
+    mon.style.display = "none";
+    twin.style.display = "block";
+    btnM.classList.remove("active");
+    btnT.classList.add("active");
+    if (!dtModel) {
+      loadDtPreset(7);
+    } else {
+      dtLayout();
+      dtDrawAt(dtSimTime);
+    }
+  } else {
+    twin.style.display = "none";
+    mon.style.display = "block";
+    btnT.classList.remove("active");
+    btnM.classList.add("active");
+  }
+}
+
+// ==================== 3. 組別設定與初始化 ====================
+function buildGroupConfigObj(maxN = 50, taStart = 23, taEnd = 25) {
+  const m = Math.min(99, Math.max(1, parseInt(maxN, 10) || 50));
+  const ts = Math.min(m, Math.max(1, parseInt(taStart, 10) || 23));
+  const te = Math.min(m, Math.max(ts, parseInt(taEnd, 10) || 25));
+  const pad = n => "G" + String(n).padStart(2, "0");
+  const sections = [];
+  if (ts > 1) sections.push({ id: "CLASS_B", label: "乙班", from: 1, to: ts - 1 });
+  sections.push({ id: "TA", label: "TA組", from: ts, to: te });
+  if (te < m) sections.push({ id: "CLASS_A", label: "甲班", from: te + 1, to: m });
+  return { maxGroupNumber: m, taStart: ts, taEnd: te, classSections: sections };
+}
+
+(function initLocalGroupConfig() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem("ie_chair_cloud_group_cfg") || "null"); } catch (e) {}
+  window.IE_SYSTEM_CONFIG = saved
+    ? buildGroupConfigObj(saved.maxGroupNumber, saved.taStart, saved.taEnd)
+    : buildGroupConfigObj(50, 23, 25);
+  window.getAllGroupIds = () => Array.from({ length: window.IE_SYSTEM_CONFIG.maxGroupNumber }, (_, i) => "G" + String(i + 1).padStart(2, "0"));
+  window.getGroupSectionLabel = (gid) => {
+    const n = parseInt(String(gid).replace(/\D/g, ""), 10);
+    const sec = (window.IE_SYSTEM_CONFIG.classSections || []).find(s => n >= s.from && n <= s.to);
+    return sec ? sec.label : "";
+  };
+  window.populateGroupSelect = (selectEl, opts = {}) => {
+    if (!selectEl) return;
+    const prev = selectEl.value;
+    selectEl.innerHTML = "";
+    window.getAllGroupIds().forEach(g => {
+      const o = document.createElement("option");
+      const sec = window.getGroupSectionLabel(g);
+      o.value = g;
+      o.textContent = sec ? `${g}（${sec}）` : g;
+      selectEl.appendChild(o);
+    });
+    const allOpt = document.createElement("option");
+    allOpt.value = "ALL";
+    allOpt.textContent = "ALL（全部組別僅表格）";
+    selectEl.appendChild(allOpt);
+    const ids = window.getAllGroupIds();
+    selectEl.value = (prev && (ids.includes(prev) || prev === "ALL")) ? prev : (opts.defaultValue || "G08");
+  };
+})();
+
+let ALL_GROUP_IDS = window.getAllGroupIds();
+window.populateGroupSelect(document.getElementById("groupSelect"), { defaultValue: "G08" });
+
+async function syncGroupConfigFromCloud() {
+  if (isOfflineDemoMode) return;
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/station_wip?group_id=eq.SYSTEM&station_id=eq.GROUP_CONFIG&select=input_wip,output_wip&limit=1`,
+      { headers: getSbHeaders() }
+    );
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows.length > 0) {
+      const maxN = parseInt(rows[0].input_wip, 10) || 50;
+      const outCode = parseInt(rows[0].output_wip, 10) || 2325;
+      const taS = Math.floor(outCode / 100) || 23;
+      const taE = (outCode % 100) || 25;
+      window.IE_SYSTEM_CONFIG = buildGroupConfigObj(maxN, taS, taE);
+      localStorage.setItem("ie_chair_cloud_group_cfg", JSON.stringify(window.IE_SYSTEM_CONFIG));
+      ALL_GROUP_IDS = window.getAllGroupIds();
+      window.populateGroupSelect(document.getElementById("groupSelect"), { defaultValue: "G08" });
+    }
+  } catch (e) {}
+}
+
+mermaid.initialize({ startOnLoad: false, theme: "neutral" });
+
+let currentEvents = [];
+const allStations = ["ST01","ST02","ST03","ST04","ST05","ST06","ST07","ST08","ST09","ST10"];
+let autoRefreshTimer = null;
+const refreshInterval = 3000;
+let lastRenderedDataSignature = "";
+let lastRenderedFlowSignature = "";
+let urlLockedGroup = null;
+
+// ==================== 4. 場次隔離與料號/備料設定讀取 ====================
+function getStationPart(group, station) {
+  try {
+    const all = JSON.parse(localStorage.getItem("ie_chair_group_station_parts") || "{}");
+    if (group && all[group] && all[group][station]) return all[group][station];
+    const flat = JSON.parse(localStorage.getItem("ie_chair_station_parts") || "{}");
+    if (flat[station]) return flat[station];
+  } catch (e) {}
+  return "";
+}
+
+function isTestProductId(pid) {
+  return String(pid || "").trim().toUpperCase().startsWith("TEST");
+}
+
+function getTestRoundFromProductId(pid) {
+  const s = String(pid || "").trim().toUpperCase();
+  const m = s.match(/^TEST(\d+)-/);
+  if (m) return parseInt(m[1], 10);
+  if (s.startsWith("TEST-")) return 1;
+  return null;
+}
+
+function getFlowKeyForRound(group, viewRound) {
+  if (!group || group === "ALL") return group;
+  const vr = viewRound || getEffectiveViewRound();
+  if (vr.mode === "OFFICIAL") return `${group}-OFFICIAL`;
+  const r = Math.min(10, Math.max(1, parseInt(vr.round, 10) || 1));
+  return `${group}-T${r}`;
+}
+
+function getStationRaw(group, station, viewRound) {
+  try {
+    const all = JSON.parse(localStorage.getItem("ie_chair_group_station_raw") || "{}");
+    const flowKey = getFlowKeyForRound(group, viewRound);
+    if (flowKey && all[flowKey] && all[flowKey][station]) return all[flowKey][station];
+    if (group && all[group] && all[group][station]) return all[group][station];
+  } catch (e) {}
+  return { hasRaw: false, rawName: "", rawInit: "", subInit: 0, maxWip: 0, splitMode: "SYNC" };
+}
+
+// ==================== 5. 模式、場次與管理員權限控制 ====================
+let currentSystemMode = 0; // 0=TEST, 1=OFFICIAL
+let currentTestRound = parseInt(localStorage.getItem("ie_chair_test_round") || "1", 10) || 1;
+let pendingSelectedTestRound = null;
+let isSwitchingModeOrRound = false;
+let lastLocalModeChangeAt = 0;
+let currentCooldownSec = parseInt(localStorage.getItem("ie_chair_cooldown_sec") || "3", 10) || 3;
+let currentFinishCooldownSec = parseInt(localStorage.getItem("ie_chair_finish_cooldown_sec") || "4", 10) || 4;
+let currentTableFilter = "ALL";
+let currentTestRoundFilter = "ALL_TEST";
+const ADMIN_PIN_KEY = "ie_chair_admin_pin";
+const DEFAULT_PIN = "1688";
+let isAdminLoggedIn = false;
+
+function encodeSystemModeInput(mode, round) {
+  return mode === 1 ? 1 : (100 + Math.min(10, Math.max(1, parseInt(round, 10) || 1)));
+}
+function decodeSystemModeInput(val) {
+  const n = parseInt(val, 10) || 0;
+  if (n === 1) return { mode: 1, round: currentTestRound };
+  if (n >= 101 && n <= 110) return { mode: 0, round: n - 100 };
+  return { mode: 0, round: 1 };
+}
+function encodeSystemCooldownOutput(startCd, finishCd) {
+  const s = Math.min(5, Math.max(1, parseInt(startCd, 10) || 3));
+  const f = Math.min(5, Math.max(1, parseInt(finishCd, 10) || 4));
+  return s * 100 + f;
+}
+function decodeSystemCooldownOutput(val) {
+  const n = parseInt(val, 10) || 304;
+  const rem = n % 10000;
+  if (rem >= 100) {
+    return {
+      startCd: Math.min(5, Math.max(1, Math.floor(rem / 100))),
+      finishCd: Math.min(5, Math.max(1, rem % 100))
+    };
+  }
+  return { startCd: Math.min(5, Math.max(1, rem || 3)), finishCd: currentFinishCooldownSec || 4 };
+}
+
+function getEffectiveViewRound() {
+  if (currentTableFilter === "OFFICIAL") {
+    return { mode: "OFFICIAL", round: null, label: "🏆 正式實作 (評分)", isLive: currentSystemMode === 1 };
+  }
+  if (currentTableFilter === "TEST" && currentTestRoundFilter !== "ALL_TEST") {
+    const r = parseInt(currentTestRoundFilter, 10) || 1;
+    return { mode: "TEST", round: r, label: `🧪 第 ${r} 次測試`, isLive: (currentSystemMode === 0 && currentTestRound === r) };
+  }
+  if (currentSystemMode === 1) {
+    return { mode: "OFFICIAL", round: null, label: "🏆 正式實作 (評分)", isLive: true };
+  }
+  return { mode: "TEST", round: currentTestRound, label: `🧪 第 ${currentTestRound} 次測試`, isLive: true };
+}
+
+function isEventInViewRound(r, viewRound) {
+  if (!r || r.status !== "COMPLETED") return false;
+  const isT = isTestProductId(r.product_id);
+  if (viewRound.mode === "OFFICIAL") return !isT;
+  if (!isT) return false;
+  return (getTestRoundFromProductId(r.product_id) || 1) === viewRound.round;
+}
+
+function isEventInTargetRoundAllStatus(r, viewRound) {
+  if (!r) return false;
+  const isT = isTestProductId(r.product_id);
+  if (viewRound.mode === "OFFICIAL") return !isT;
+  if (!isT) return false;
+  return (getTestRoundFromProductId(r.product_id) || 1) === viewRound.round;
+}
+
+function updateModeButtonsUI() {
+  const testBtn = document.getElementById("modeTestBtn");
+  const officialBtn = document.getElementById("modeOfficialBtn");
+  const roundSelect = document.getElementById("testRoundSelect");
+  const readonlyBadge = document.getElementById("readonlyModeBadge");
+  const cdSelect = document.getElementById("systemCooldownSelect");
+  const fcdSelect = document.getElementById("systemFinishCooldownSelect");
+
+  if (cdSelect) cdSelect.value = currentCooldownSec;
+  if (fcdSelect) fcdSelect.value = currentFinishCooldownSec;
+  if (roundSelect && document.activeElement !== roundSelect) {
+    roundSelect.value = String((pendingSelectedTestRound !== null) ? pendingSelectedTestRound : currentTestRound);
+  }
+
+  if (currentSystemMode === 1) {
+    if (readonlyBadge) {
+      readonlyBadge.innerHTML = `🔒 🏆 正式實作 (評分)｜代碼: P01... (僅管理員可調)`;
+      readonlyBadge.style.background = "#dcfce7";
+      readonlyBadge.style.color = "#15803d";
+      readonlyBadge.style.borderColor = "#86efac";
+    }
+    if (officialBtn) { officialBtn.style.background = "#dcfce7"; officialBtn.style.color = "#15803d"; }
+    if (testBtn) { testBtn.style.background = "#fff"; testBtn.style.color = "#64748b"; }
+  } else {
+    if (readonlyBadge) {
+      readonlyBadge.innerHTML = `🔒 🧪 第 ${currentTestRound} 次測試｜代碼: TEST${currentTestRound}-P01... (僅管理員可調)`;
+      readonlyBadge.style.background = "#f3e8ff";
+      readonlyBadge.style.color = "#7e22ce";
+      readonlyBadge.style.borderColor = "#d8b4fe";
+    }
+    if (testBtn) { testBtn.style.background = "#eff6ff"; testBtn.style.color = "#1d4ed8"; }
+    if (officialBtn) { officialBtn.style.background = "#fff"; officialBtn.style.color = "#64748b"; }
+  }
+}
+
+function updateFlowViewRoundUI() {
+  const flowSel = document.getElementById("flowViewRoundSelect");
+  const statusTag = document.getElementById("flowViewRoundStatusTag");
+  const viewRound = getEffectiveViewRound();
+
+  if (flowSel) {
+    if (currentTableFilter === "OFFICIAL") flowSel.value = "OFFICIAL";
+    else if (currentTableFilter === "TEST" && currentTestRoundFilter !== "ALL_TEST") flowSel.value = String(currentTestRoundFilter);
+    else flowSel.value = "AUTO";
+  }
+  if (statusTag) {
+    statusTag.textContent = viewRound.isLive
+      ? `🟢 目前進行中：${viewRound.label}`
+      : `📁 歷史封存成績：${viewRound.label}`;
+    statusTag.style.background = viewRound.isLive ? "#dcfce7" : "#fef3c7";
+    statusTag.style.color = viewRound.isLive ? "#15803d" : "#b45309";
+  }
+}
+
+function onTestRoundSelectChange(val) {
+  const parsed = parseInt(val, 10);
+  if (!isNaN(parsed) && parsed >= 1 && parsed <= 10) {
+    pendingSelectedTestRound = parsed;
+    const filterSel = document.getElementById("filterTestRoundSelect");
+    if (filterSel) filterSel.value = String(parsed);
+    setTestRoundTableFilter(String(parsed));
+  }
+}
+
+function onFlowViewRoundChange(val) {
+  const topRoundSel = document.getElementById("testRoundSelect");
+  if (val === "AUTO") {
+    pendingSelectedTestRound = null;
+    if (topRoundSel) topRoundSel.value = String(currentTestRound);
+    setTableFilter("ALL");
+  } else if (val === "OFFICIAL") {
+    pendingSelectedTestRound = null;
+    setTableFilter("OFFICIAL");
+  } else {
+    const parsed = parseInt(val, 10);
+    if (!isNaN(parsed) && parsed >= 1 && parsed <= 10) {
+      pendingSelectedTestRound = parsed;
+      if (topRoundSel) topRoundSel.value = String(parsed);
+    }
+    const sel = document.getElementById("filterTestRoundSelect");
+    if (sel) sel.value = String(val);
+    setTestRoundTableFilter(String(val));
+  }
+}
+
+function setTableFilter(filter) {
+  currentTableFilter = filter;
+  if (filter !== "TEST") {
+    const sel = document.getElementById("filterTestRoundSelect");
+    if (sel) sel.value = "ALL_TEST";
+    currentTestRoundFilter = "ALL_TEST";
+  }
+  updateFlowViewRoundUI();
+  showStats(currentEvents);
+  showTable(currentEvents);
+  const group = document.getElementById("groupSelect").value;
+  if (group !== "ALL") {
+    renderFlowDiagram(group, true);
+    ieUpdateWipDashboard(group, getEffectiveViewRound());
+  }
+}
+
+function setTestRoundTableFilter(val) {
+  currentTestRoundFilter = val || "ALL_TEST";
+  if (currentTestRoundFilter !== "ALL_TEST") currentTableFilter = "TEST";
+  updateFlowViewRoundUI();
+  showStats(currentEvents);
+  showTable(currentEvents);
+  const group = document.getElementById("groupSelect").value;
+  if (group !== "ALL") {
+    renderFlowDiagram(group, true);
+    ieUpdateWipDashboard(group, getEffectiveViewRound());
+  }
+}
+
+function toggleAdmin() {
+  if (isAdminLoggedIn) {
+    isAdminLoggedIn = false;
+  } else {
+    const pin = prompt("🔐 請輸入管理員密碼（預設密碼為 1688）：");
+    if (pin === null) return;
+    if (pin.trim() !== (localStorage.getItem(ADMIN_PIN_KEY) || DEFAULT_PIN)) {
+      alert("❌ 密碼錯誤！");
+      return;
+    }
+    isAdminLoggedIn = true;
+    toast("✓ 管理員權限已解鎖");
+  }
+  updateAdminUI();
+}
+
+function updateAdminUI() {
+  const adminToggleBtn = document.getElementById("adminToggleBtn");
+  const readonlyBadge = document.getElementById("readonlyModeBadge");
+  const adminControls = document.getElementById("adminModeControls");
+  const cdBox = document.getElementById("adminCooldownBox");
+  const cfgBtn = document.getElementById("groupConfigModalBtn");
+  const flowBtn = document.getElementById("openFlowEditorBtn");
+  const delBtn = document.getElementById("deleteAllBtn");
+  const delAllGrpBtn = document.getElementById("deleteEntireGroupBtn");
+  const editCardBtn = document.getElementById("editFlowInCardBtn");
+  const adminTh = document.querySelector("#dataTable thead th.admin-only");
+  const adminTds = document.querySelectorAll("#dataTable tbody td.admin-only");
+
+  if (isAdminLoggedIn) {
+    adminToggleBtn.innerHTML = "🔓 管理員已授權 (點擊鎖定)";
+    adminToggleBtn.style.background = "#eff6ff";
+    adminToggleBtn.style.color = "#1d4ed8";
+    readonlyBadge.style.display = "none";
+    adminControls.style.display = "inline-flex";
+    cdBox.style.display = "inline-flex";
+    cfgBtn.style.display = urlLockedGroup ? "none" : "inline-flex";
+    flowBtn.style.display = "inline-flex";
+    delBtn.style.display = "inline-flex";
+    delAllGrpBtn.style.display = "inline-flex";
+    editCardBtn.style.display = "inline-flex";
+    if (adminTh) adminTh.style.display = "";
+    adminTds.forEach(td => td.style.display = "");
+  } else {
+    adminToggleBtn.innerHTML = "🔒 現場看板模式 (點擊解鎖管理)";
+    adminToggleBtn.style.background = "#f8fafc";
+    adminToggleBtn.style.color = "#334155";
+    readonlyBadge.style.display = "inline-flex";
+    adminControls.style.display = "none";
+    cdBox.style.display = "none";
+    cfgBtn.style.display = "none";
+    flowBtn.style.display = "none";
+    delBtn.style.display = "none";
+    delAllGrpBtn.style.display = "none";
+    editCardBtn.style.display = "none";
+    if (adminTh) adminTh.style.display = "none";
+    adminTds.forEach(td => td.style.display = "none");
+  }
+  updateModeButtonsUI();
+}
+
+function bindCurrentGroupUrl() {
+  const grpSelect = document.getElementById("groupSelect");
+  const grp = grpSelect ? grpSelect.value : "G08";
+  if (!grp || grp === "ALL") {
+    alert("請先選擇單一組別再鎖定！");
+    return;
+  }
+  urlLockedGroup = grp;
+  grpSelect.disabled = true;
+  grpSelect.style.display = "none";
+  document.getElementById("bindGroupUrlBtn").style.display = "none";
+  document.getElementById("lockedGroupText").textContent = grp;
+  document.getElementById("lockedGroupBadge").style.display = "inline-flex";
+  try { window.history.replaceState({}, "", `${window.location.pathname}?group=${encodeURIComponent(grp)}&lock=1`); } catch (e) {}
+  loadAll(true);
+}
+
+// ==================== 6. Supabase 讀寫與場次重置邏輯 ====================
+async function upsertCloudWipRecord(targetGrp, stId, inVal, outVal, keepExistingOut = false) {
+  if (!targetGrp || !stId || isOfflineDemoMode) return;
+  try {
+    const checkRes = await fetch(
+      `${SUPABASE_URL}/rest/v1/station_wip?group_id=eq.${encodeURIComponent(targetGrp)}&station_id=eq.${encodeURIComponent(stId)}&select=id,input_wip,output_wip`,
+      { headers: getSbHeaders() }
+    );
+    const existing = await checkRes.json();
+    if (Array.isArray(existing) && existing.length > 0) {
+      await fetch(`${SUPABASE_URL}/rest/v1/station_wip?id=eq.${existing[0].id}`, {
+        method: "PATCH",
+        headers: getSbHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          input_wip: inVal,
+          output_wip: keepExistingOut ? (existing[0].output_wip || 0) : outVal,
+          updated_at: new Date().toISOString()
+        })
+      });
+    } else {
+      await fetch(`${SUPABASE_URL}/rest/v1/station_wip`, {
+        method: "POST",
+        headers: getSbHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ group_id: targetGrp, station_id: stId, input_wip: inVal, output_wip: outVal })
+      });
+    }
+  } catch (e) {}
+}
+
+async function upsertSystemModeCloud(modeVal, roundVal, startCdVal, finishCdVal, targetGroup) {
+  if (isOfflineDemoMode) return;
+  const inVal = encodeSystemModeInput(modeVal, roundVal);
+  const outVal = encodeSystemCooldownOutput(startCdVal, finishCdVal);
+  const grp = targetGroup || urlLockedGroup || document.getElementById("groupSelect").value;
+  if (grp && grp !== "ALL") {
+    localStorage.setItem(`ie_chair_system_mode_${grp}`, String(modeVal));
+    localStorage.setItem(`ie_chair_test_round_${grp}`, String(roundVal));
+    await upsertCloudWipRecord(grp, "GROUP_MODE", inVal, outVal, false);
+  } else {
+    await upsertCloudWipRecord("SYSTEM", "SYSTEM_MODE", inVal, outVal, false);
+  }
+}
+
+async function resetGroupWipForNewRound(group, viewRound) {
+  if (!group || group === "ALL" || isOfflineDemoMode) return;
+  const flowKey = getFlowKeyForRound(group, viewRound);
+  const targetKeys = (flowKey !== group) ? [flowKey, group] : [flowKey];
+  for (const tk of targetKeys) {
+    await fetch(`${SUPABASE_URL}/rest/v1/station_wip?group_id=eq.${encodeURIComponent(tk)}&station_id=not.in.(SYSTEM_MODE,GROUP_MODE)&station_id=not.like.*_LIMIT`, {
+      method: "PATCH",
+      headers: getSbHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ input_wip: 0, output_wip: 0, updated_at: new Date().toISOString() })
+    }).catch(() => {});
+  }
+  const allRaw = JSON.parse(localStorage.getItem("ie_chair_group_station_raw") || "{}");
+  const groupRaw = (flowKey && allRaw[flowKey]) ? allRaw[flowKey] : (allRaw[group] || {});
+  for (const tk of targetKeys) {
+    for (const [stKey, cfg] of Object.entries(groupRaw)) {
+      if (!cfg) continue;
+      const initSub = !cfg.isRoot ? Math.max(0, parseInt(cfg.subInit, 10) || 0) : 0;
+      await upsertCloudWipRecord(tk, stKey, initSub, 0, false);
+      if (!cfg.isRoot && cfg.maxWip > 0) {
+        await upsertCloudWipRecord(tk, `${stKey}_LIMIT`, Math.max(0, parseInt(cfg.maxWip, 10) || 0), 0, false);
+      }
+      if (cfg.hasRaw) {
+        await upsertCloudWipRecord(tk, `${stKey}_RAW`, Math.max(0, parseInt(cfg.rawInit, 10) || 0), 0, false);
+      }
+    }
+  }
+}
+
+async function confirmTestRound() {
+  if (!isAdminLoggedIn) return;
+  const roundSelect = document.getElementById("testRoundSelect");
+  const selectedRound = Math.min(10, Math.max(1, (pendingSelectedTestRound !== null ? pendingSelectedTestRound : parseInt(roundSelect.value, 10)) || 1));
+  const group = document.getElementById("groupSelect").value;
+  if (!confirm(`🧪 確定將【${group}】切換至【第 ${selectedRound} 次測試】並重置本場次庫存嗎？`)) return;
+
+  isSwitchingModeOrRound = true;
+  try {
+    currentSystemMode = 0;
+    currentTestRound = selectedRound;
+    pendingSelectedTestRound = null;
+    lastLocalModeChangeAt = Date.now();
+    updateModeButtonsUI();
+    await upsertSystemModeCloud(0, selectedRound, currentCooldownSec, currentFinishCooldownSec, group);
+    if (group !== "ALL") await resetGroupWipForNewRound(group);
+    const filterSelect = document.getElementById("filterTestRoundSelect");
+    if (filterSelect) {
+      filterSelect.value = String(selectedRound);
+      setTestRoundTableFilter(String(selectedRound));
+    }
+    toast(`✓ 已切換至第 ${selectedRound} 次測試`);
+  } finally {
+    isSwitchingModeOrRound = false;
+  }
+  loadAll(true);
+}
+
+async function changeSystemMode(newMode) {
+  if (!isAdminLoggedIn) return;
+  const group = document.getElementById("groupSelect").value;
+  isSwitchingModeOrRound = true;
+  try {
+    currentSystemMode = newMode;
+    lastLocalModeChangeAt = Date.now();
+    updateModeButtonsUI();
+    await upsertSystemModeCloud(newMode, currentTestRound, currentCooldownSec, currentFinishCooldownSec, group);
+    if (newMode === 1) setTableFilter("OFFICIAL");
+    else setTestRoundTableFilter(String(currentTestRound));
+    toast(`✓ 已切換為 ${newMode === 1 ? "正式實作 (評分)" : `第 ${currentTestRound} 次測試`}`);
+  } finally {
+    isSwitchingModeOrRound = false;
+  }
+  loadAll(true);
+}
+
+async function changeSystemCooldown() {
+  if (!isAdminLoggedIn) return;
+  currentCooldownSec = Math.min(5, Math.max(1, parseInt(document.getElementById("systemCooldownSelect").value, 10) || 3));
+  currentFinishCooldownSec = Math.min(5, Math.max(1, parseInt(document.getElementById("systemFinishCooldownSelect").value, 10) || 4));
+  await upsertSystemModeCloud(currentSystemMode, currentTestRound, currentCooldownSec, currentFinishCooldownSec);
+  toast("✓ 防呆與冷卻秒數已同步");
+}
+
+async function deleteGroupRoundEvents(group, viewRound) {
+  if (!group || group === "ALL" || isOfflineDemoMode) return;
+  const vr = viewRound || getEffectiveViewRound();
+  if (vr.mode === "OFFICIAL") {
+    await fetch(`${SUPABASE_URL}/rest/v1/event?group_id=eq.${encodeURIComponent(group)}&product_id=not.ilike.TEST*`, {
+      method: "DELETE", headers: getSbHeaders()
+    });
+  } else {
+    const rNum = Math.min(10, Math.max(1, parseInt(vr.round, 10) || 1));
+    const q = rNum === 1
+      ? `group_id=eq.${encodeURIComponent(group)}&or=(product_id.ilike.TEST1-*,product_id.ilike.TEST-*)`
+      : `group_id=eq.${encodeURIComponent(group)}&product_id=ilike.TEST${rNum}-*`;
+    await fetch(`${SUPABASE_URL}/rest/v1/event?${q}`, { method: "DELETE", headers: getSbHeaders() });
+  }
+  const flowKey = getFlowKeyForRound(group, vr);
+  await fetch(`${SUPABASE_URL}/rest/v1/wip_timeline?group_id=eq.${encodeURIComponent(group)}&flow_key=eq.${encodeURIComponent(flowKey)}`, { method: "DELETE", headers: getSbHeaders() }).catch(() => {});
+  await fetch(`${SUPABASE_URL}/rest/v1/production_run?group_id=eq.${encodeURIComponent(group)}&flow_key=eq.${encodeURIComponent(flowKey)}`, { method: "DELETE", headers: getSbHeaders() }).catch(() => {});
+}
+
+document.getElementById("deleteAllBtn").onclick = async () => {
+  if (!isAdminLoggedIn) return;
+  const group = document.getElementById("groupSelect").value;
+  if (group === "ALL") return alert("請先選擇單一組別");
+  const viewRound = getEffectiveViewRound();
+  if (!confirm(`⚠️ 確定要清空【${group} - ${viewRound.label}】的紀錄並重置庫存嗎？（其他場次資料完整保留）`)) return;
+  await deleteGroupRoundEvents(group, viewRound);
+  await resetGroupWipForNewRound(group, viewRound);
+  toast("✓ 本場次紀錄已清空");
+  loadAll(true);
+};
+
+document.getElementById("deleteEntireGroupBtn").onclick = async () => {
+  if (!isAdminLoggedIn) return;
+  const group = urlLockedGroup || document.getElementById("groupSelect").value;
+  if (!group || group === "ALL") return alert("請先選擇單一組別");
+  if (!confirm(`🚨 確定要徹底刪除【${group}】所有測試場次與正式實作的全部紀錄嗎？`)) return;
+  if (!isOfflineDemoMode) {
+    await fetch(`${SUPABASE_URL}/rest/v1/event?group_id=eq.${encodeURIComponent(group)}`, { method: "DELETE", headers: getSbHeaders() });
+    await fetch(`${SUPABASE_URL}/rest/v1/wip_timeline?group_id=eq.${encodeURIComponent(group)}`, { method: "DELETE", headers: getSbHeaders() }).catch(() => {});
+    await fetch(`${SUPABASE_URL}/rest/v1/production_run?group_id=eq.${encodeURIComponent(group)}`, { method: "DELETE", headers: getSbHeaders() }).catch(() => {});
+  }
+  await resetGroupWipForNewRound(group, getEffectiveViewRound());
+  toast(`✓ 已清空 ${group} 全部數據`);
+  loadAll(true);
+};
+
+// ==================== 7. 動態拓撲（多上游齊套 Merge & 多下游分流 Split）與四色預警 ====================
+function dedupeFlowRows(rows) {
+  if (!Array.isArray(rows)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const r of rows) {
+    const st = String(r && r.station_id ? r.station_id : "").trim();
+    if (!st) continue;
+    const nxt = String(r && r.next_station_id ? r.next_station_id : "").trim() || null;
+    const key = `${st}__${nxt || ""}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      ...r,
+      station_id: st,
+      station_name: String(r.station_name || st).trim() || st,
+      line_type: String(r.line_type || "MAIN").trim().toUpperCase(),
+      next_station_id: nxt
+    });
+  }
+  return out;
+}
+
+async function fetchAndResolveFlowsForRound(group, viewRound) {
+  window.cachedGroupFlows = window.cachedGroupFlows || {};
+  const vr = viewRound || getEffectiveViewRound();
+  const flowKey = getFlowKeyForRound(group, vr);
+
+  let allGroupRows = [];
+  if (!isOfflineDemoMode) {
+    try {
+      const flowRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/station_flow?or=(group_id.eq.${encodeURIComponent(group)},group_id.like.${encodeURIComponent(group)}-*)&order=station_id.asc`,
+        { headers: getSbHeaders() }
+      );
+      const json = await flowRes.json();
+      if (Array.isArray(json)) allGroupRows = json;
+    } catch (e) {}
+  }
+
+  const byKey = {};
+  allGroupRows.forEach(row => {
+    const k = String(row.group_id || "").trim();
+    if (!k) return;
+    if (!byKey[k]) byKey[k] = [];
+    byKey[k].push(row);
+  });
+  Object.keys(byKey).forEach(k => {
+    byKey[k] = dedupeFlowRows(byKey[k]);
+    window.cachedGroupFlows[k] = byKey[k];
+  });
+
+  const candidateKeys = [flowKey];
+  if (vr.mode === "TEST" && vr.round > 1) {
+    for (let r = vr.round - 1; r >= 1; r--) candidateKeys.push(`${group}-T${r}`);
+  } else if (vr.mode === "OFFICIAL") {
+    for (let r = currentTestRound; r >= 1; r--) candidateKeys.push(`${group}-T${r}`);
+  }
+  if (!candidateKeys.includes(group)) candidateKeys.push(group);
+
+  for (const key of candidateKeys) {
+    if (byKey[key] && byKey[key].length > 0) {
+      window.cachedGroupFlows[flowKey] = byKey[key];
+      return byKey[key];
+    }
+    try {
+      const localRaw = localStorage.getItem(`ie_chair_flow_backup_${key}`);
+      if (localRaw) {
+        const parsed = JSON.parse(localRaw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          window.cachedGroupFlows[flowKey] = parsed;
+          return parsed;
+        }
+      }
+    } catch (e) {}
+  }
+  return [];
+}
+
+/**
+ * 嚴格對齊 1_4.txt 雙層庫存與多上游齊套（Merge）/ 多下游分流（Split）計算引擎：
+ * 1. 多上游匯流（Merge）：取所有 next_station_id === stId 之上游緩衝區可用量的最小值作為 feederKit，
+ *    加上 remainingManualBuffer = Math.max(0, manualAdded - outWip)，若有專屬配件 (${stId}_RAW) 再取 Math.min(totalSub, rawStock)。
+ * 2. 多下游分流（Split）：支援「同步全配 (SYNC)」與「輪詢分流 (ROUND_ROBIN)」，並檢查下游是否達 maxWip 上限。
+ */
+function computeStationInventoryMetrics(group, stId, flows, wipMap, viewRound) {
+  const rawCfg = getStationRaw(group, stId, viewRound);
+  const hasRaw = !!rawCfg.hasRaw;
+  const rawName = rawCfg.rawName || "";
+  const w = wipMap[stId] || { inWip: 0, outWip: 0 };
+
+  const predecessors = flows
+    .filter(f => f.line_type !== "REWORK" && (f.next_station_id || "").trim() === stId)
+    .map(f => (f.station_id || "").trim());
+
+  const successors = flows
+    .filter(f => f.line_type !== "REWORK" && (f.station_id || "").trim() === stId)
+    .map(f => (f.next_station_id || "").trim())
+    .filter(Boolean);
+
+  const isRoot = predecessors.length === 0;
+  const isMerge = predecessors.length > 1;
+  const isSplit = successors.length > 1;
+
+  const hasCfgSub = (!isRoot && rawCfg.subInit !== undefined && rawCfg.subInit !== null);
+  const cfgSub = hasCfgSub ? Math.max(0, parseInt(rawCfg.subInit, 10) || 0) : 0;
+  const manualAdded = (!viewRound.isLive)
+    ? cfgSub
+    : ((!isRoot && w.outWip === 0 && hasCfgSub) ? cfgSub : Math.max(w.inWip || 0, cfgSub));
+
+  const remainingManualBuffer = Math.max(0, manualAdded - w.outWip);
+  const feederConsumed = Math.max(0, w.outWip - manualAdded);
+
+  let feederKit = 0;
+  let totalSub = remainingManualBuffer;
+  let rawStock = 0;
+  let inQty = 0;
+
+  if (isRoot) {
+    inQty = 9999;
+    totalSub = 9999;
+  } else {
+    let minAvail = Infinity;
+    predecessors.forEach(p => {
+      const pFlow = flows.filter(f => f.line_type !== "REWORK" && (f.station_id || "").trim() === p && (f.next_station_id || "").trim() !== "");
+      const pRawCfg = getStationRaw(group, p, viewRound);
+      const pOutTotal = wipMap[p]?.outWip || 0;
+      let pAllocatedToSt = pOutTotal;
+      if (pFlow.length > 1 && pRawCfg.splitMode === "ROUND_ROBIN") {
+        const idx = pFlow.findIndex(f => (f.next_station_id || "").trim() === stId);
+        const k = pFlow.length;
+        pAllocatedToSt = idx >= 0 ? Math.floor((pOutTotal + (k - 1 - idx)) / k) : Math.floor(pOutTotal / k);
+      }
+      const avail = Math.max(0, pAllocatedToSt - feederConsumed);
+      if (avail < minAvail) minAvail = avail;
+    });
+    feederKit = minAvail === Infinity ? 0 : minAvail;
+    totalSub = feederKit + remainingManualBuffer;
+
+    if (hasRaw && rawName) {
+      const initRawVal = (rawCfg.rawInit !== undefined && rawCfg.rawInit !== "") ? (parseInt(rawCfg.rawInit, 10) || 0) : 10;
+      rawStock = viewRound.isLive
+        ? ((wipMap[stId + "_RAW"] && wipMap[stId + "_RAW"].inWip !== undefined) ? wipMap[stId + "_RAW"].inWip : initRawVal)
+        : Math.max(0, initRawVal - w.outWip);
+      inQty = Math.min(totalSub, rawStock);
+    } else {
+      inQty = totalSub;
+    }
+  }
+
+  function resolveStationSemiFinishedLimit(targetSt) {
+    if (wipMap[targetSt + "_LIMIT"] !== undefined) {
+      return Math.max(0, parseInt(wipMap[targetSt + "_LIMIT"].inWip, 10) || 0);
+    }
+    const tCfg = getStationRaw(group, targetSt, viewRound);
+    if (tCfg && tCfg.maxWip !== undefined && tCfg.maxWip !== null && tCfg.maxWip !== "") {
+      return Math.max(0, parseInt(tCfg.maxWip, 10) || 0);
+    }
+    return 0;
+  }
+
+  const myInMaxWip = isRoot ? 0 : resolveStationSemiFinishedLimit(stId);
+  const isFinalStation = successors.length === 0;
+  let currentOutBuffer = w.outWip;
+  let effectiveDownMaxWip = 0;
+  let blockedByDownSt = "";
+  let isWipBlocked = false;
+
+  if (!isFinalStation) {
+    let maxBuf = 0;
+    let chosenLim = 0;
+    successors.forEach((s, sIdx) => {
+      const sWip = wipMap[s] || { inWip: 0, outWip: 0 };
+      const sRawCfg = getStationRaw(group, s, viewRound);
+      const sHasCfgSub = (sRawCfg.subInit !== undefined && sRawCfg.subInit !== null);
+      const sCfgSub = sHasCfgSub ? Math.max(0, parseInt(sRawCfg.subInit, 10) || 0) : 0;
+      const sManualAdded = (sWip.outWip === 0 && sHasCfgSub) ? sCfgSub : Math.max(sWip.inWip || 0, sCfgSub);
+      const sFeederConsumed = Math.max(0, (sWip.outWip || 0) - sManualAdded);
+      const sRemManual = Math.max(0, sManualAdded - (sWip.outWip || 0));
+
+      let mySentToS = w.outWip;
+      if (isSplit && rawCfg.splitMode === "ROUND_ROBIN") {
+        const k = successors.length;
+        mySentToS = Math.floor((w.outWip + (k - 1 - sIdx)) / k);
+      }
+      const sBuf = Math.max(0, mySentToS - sFeederConsumed) + sRemManual;
+      const sLim = resolveStationSemiFinishedLimit(s);
+
+      if (sBuf >= maxBuf) {
+        maxBuf = sBuf;
+        chosenLim = sLim;
+      } else if (chosenLim === 0 && sLim > 0) {
+        chosenLim = sLim;
+      }
+
+      if (sLim > 0 && sBuf >= sLim && !blockedByDownSt) {
+        isWipBlocked = true;
+        blockedByDownSt = s;
+        currentOutBuffer = sBuf;
+        effectiveDownMaxWip = sLim;
+      }
+    });
+    if (!isWipBlocked) {
+      currentOutBuffer = maxBuf;
+      effectiveDownMaxWip = chosenLim;
+      blockedByDownSt = successors[0] || "";
+    }
+  }
+
+  return {
+    stId, predecessors, successors, isRoot, isMerge, isSplit, isFinalStation,
+    w, rawCfg, hasRaw, rawName, rawStock,
+    feederKit, remainingManualBuffer, totalSub, inQty,
+    myInMaxWip, currentOutBuffer, effectiveDownMaxWip, blockedByDownSt, isWipBlocked
+  };
+}
+
+async function renderFlowDiagram(group, forceRender = false) {
+  const container = document.getElementById("flowchartContainer");
+  const viewRound = getEffectiveViewRound();
+  const flowKey = getFlowKeyForRound(group, viewRound);
+
+  const flows = await fetchAndResolveFlowsForRound(group, viewRound);
+  let wips = [];
+  if (!isOfflineDemoMode) {
+    try {
+      const wipRes = await fetch(`${SUPABASE_URL}/rest/v1/station_wip?group_id=in.(${encodeURIComponent(group)},${encodeURIComponent(flowKey)})`, {
+        headers: getSbHeaders()
+      });
+      const wipsJson = await wipRes.json();
+      wips = Array.isArray(wipsJson) ? wipsJson : [];
+    } catch (e) {}
+  }
+
+  if (!Array.isArray(flows) || flows.length === 0) {
+    const emptySig = `EMPTY__${group}__${viewRound.label}`;
+    if (!forceRender && lastRenderedFlowSignature === emptySig) return false;
+    lastRenderedFlowSignature = emptySig;
+    container.innerHTML = `
+      <div style="text-align:center; padding: 20px;">
+        <p style="color:#64748b;">本組（${group}）於【${viewRound.label}】尚未設定工站順序流程。</p>
+        <button onclick="openFlowModal()" class="btn-edit" style="padding:8px 16px;">🛠️ 立即自訂【${viewRound.label}】工站順序</button>
+      </div>`;
+    return true;
+  }
+
+  const roundEvents = currentEvents.filter(r =>
+    (r.group_id || "").trim() === group && isEventInViewRound(r, viewRound)
+  );
+  const roundOutMap = {};
+  roundEvents.forEach(r => {
+    const st = (r.station_id || "").trim();
+    if (st) roundOutMap[st] = (roundOutMap[st] || 0) + 1;
+  });
+
+  const baseWips = wips.filter(w => (w.group_id || "").trim() === group && w.station_id !== "SYSTEM_MODE" && w.station_id !== "GROUP_MODE");
+  const roundWips = wips.filter(w => (w.group_id || "").trim() === flowKey);
+  const wipMap = {};
+  [...baseWips, ...roundWips].forEach(w => {
+    const stKey = (w.station_id || "").trim();
+    wipMap[stKey] = { inWip: w.input_wip || 0, outWip: roundOutMap[stKey] || 0 };
+  });
+
+  const stationSet = new Set();
+  flows.forEach(f => {
+    if (f.station_id) stationSet.add(f.station_id.trim());
+    if (f.next_station_id) stationSet.add(f.next_station_id.trim());
+  });
+  stationSet.forEach(stId => {
+    if (stId === "SYSTEM_MODE" || stId === "GROUP_MODE") return;
+    if (!wipMap[stId]) wipMap[stId] = { inWip: 0, outWip: roundOutMap[stId] || 0 };
+    else wipMap[stId].outWip = roundOutMap[stId] || 0;
+  });
+
+  let code = "graph LR\n";
+  const styles = [];
+
+  stationSet.forEach(stId => {
+    if (stId === "SYSTEM_MODE" || stId === "GROUP_MODE") return;
+    const m = computeStationInventoryMetrics(group, stId, flows, wipMap, viewRound);
+    const subUnit = m.isMerge ? "套" : "件";
+    const subLimitStr = m.myInMaxWip > 0 ? `/${m.myInMaxWip}${subUnit}${m.totalSub >= m.myInMaxWip ? "(🛑滿)" : ""}` : `${subUnit}`;
+
+    let inText = "";
+    if (m.isRoot) {
+      inText = "📥 原料/零件: 無限供應 (無WIP限制)";
+    } else if (m.hasRaw && m.rawName) {
+      inText = `📥 半成品: ${m.totalSub}${subLimitStr} ｜ ${m.rawName}: ${m.rawStock}顆 ➔ 可開工: ${m.inQty}套`;
+    } else {
+      inText = `📥 半成品: ${m.totalSub}${subLimitStr} ➔ 可開工: ${m.inQty}${subUnit}`;
+    }
+
+    let outText = "";
+    if (m.isFinalStation) {
+      outText = `🏁 總成品: ${m.w.outWip} 件`;
+    } else if (m.effectiveDownMaxWip > 0) {
+      outText = `📤 累計完工: ${m.w.outWip} 件 (送往${m.blockedByDownSt}待領: ${m.currentOutBuffer}/${m.effectiveDownMaxWip} 件${m.isWipBlocked ? " 🛑已滿" : ""})`;
+    } else {
+      outText = `📤 累計完工: ${m.w.outWip} 件 (站後待領: ${m.currentOutBuffer} 件)`;
+    }
+
+    const partNo = getStationPart(group, stId);
+    let partTag = partNo ? `<br><b style='color:#1e40af; font-size:12px;'>🏷️ 料號: ${partNo}</b>` : "";
+    if (m.hasRaw && m.rawName) partTag += `<br><span style='color:#b45309; font-size:11px; font-weight:bold;'>📦 配件: ${m.rawName}</span>`;
+    if (m.isSplit) {
+      const modeLbl = m.rawCfg.splitMode === "ROUND_ROBIN" ? "輪詢分流" : "同步全配";
+      partTag += `<br><span style='color:#0369a1; font-size:11px; font-weight:bold;'>🔀 多下游 (${modeLbl})</span>`;
+    }
+
+    const isBottleneck = (stId === window.currentBottleneckStation && window.currentMaxCycle > 0);
+    const bottleneckTag = isBottleneck ? `<br><b style='color:#dc2626;'>🚨 瓶頸站 (CT: ${window.currentMaxCycle.toFixed(1)}s)</b>` : "";
+    const blockedTag = m.isWipBlocked ? `<br><b style='color:#7e22ce;'>🛑 滿載阻塞 (下游${m.blockedByDownSt}已達上限 ${m.effectiveDownMaxWip} 件)</b>` : "";
+
+    code += `  ${stId}["<b>${stId}</b>${partTag}<br>${inText}<br>${outText}${blockedTag}${bottleneckTag}"]\n`;
+
+    // 嚴格四色預警：紅燈(Bottleneck) > 紫燈(Blocked) > 綠燈(Root) > 黃燈(Starved) > 綠燈(Normal)
+    if (isBottleneck) {
+      styles.push(`style ${stId} fill:#fee2e2,stroke:#dc2626,stroke-width:4px;`);
+    } else if (m.isWipBlocked) {
+      styles.push(`style ${stId} fill:#f3e8ff,stroke:#9333ea,stroke-width:3px;`);
+    } else if (m.isRoot) {
+      styles.push(`style ${stId} fill:#dcfce7,stroke:#16a34a,stroke-width:2px;`);
+    } else if (m.inQty === 0) {
+      styles.push(`style ${stId} fill:#fef9c3,stroke:#ca8a04,stroke-width:2px;`);
+    } else {
+      styles.push(`style ${stId} fill:#dcfce7,stroke:#16a34a,stroke-width:2px;`);
+    }
+  });
+
+  const drawnEdges = new Set();
+  flows.forEach(f => {
+    const fromSt = (f.station_id || "").trim();
+    const toSt = (f.next_station_id || "").trim();
+    if (fromSt && toSt) {
+      const edgeKey = `${fromSt}-->${toSt}`;
+      if (!drawnEdges.has(edgeKey)) {
+        drawnEdges.add(edgeKey);
+        const arrow = f.line_type === "REWORK" ? "-. 重工 .->" : "-->";
+        code += `  ${fromSt} ${arrow} ${toSt}\n`;
+      }
+    }
+  });
+  code += styles.join("\n");
+
+  const flowSignature = `${group}__${flowKey}__${code}`;
+  if (!forceRender && flowSignature === lastRenderedFlowSignature) return false;
+  lastRenderedFlowSignature = flowSignature;
+
+  try {
+    const { svg } = await mermaid.render("mermaidGraph_" + Date.now(), code);
+    container.innerHTML = svg;
+    return true;
+  } catch (err) {
+    container.innerHTML = "<div style='color:red;'>流程圖語法產生錯誤</div>";
+    return false;
+  }
+}
+
+// ==================== 8. 統計分析、Cycle Time 與 Event Table ====================
+function splitToTaiwanDateAndTime(isoStr) {
+  if (!isoStr) return { date: "", clock: "", clockSec: "" };
+  const d = new Date(isoStr);
+  if (isNaN(d.getTime())) return { date: "", clock: "", clockSec: "" };
+  const tw = new Date(d.getTime() + 8 * 60 * 60 * 1000);
+  const isoTw = tw.toISOString();
+  return { date: isoTw.slice(0, 10), clock: isoTw.slice(11, 23), clockSec: isoTw.slice(11, 19) };
+}
+
+function showStats(data) {
+  const tbody = document.querySelector("#statTable tbody");
+  tbody.innerHTML = "";
+  const viewRound = getEffectiveViewRound();
+  const rows = data.filter(r => isEventInViewRound(r, viewRound));
+
+  const allStartTimes = rows.map(r => new Date(r.start_time).getTime()).filter(t => !isNaN(t));
+  const lineStartTime = allStartTimes.length > 0 ? Math.min(...allStartTimes) : null;
+
+  const stationEvents = {};
+  rows.forEach(r => {
+    const st = r.station_id ?? "(未知)";
+    if (!stationEvents[st]) stationEvents[st] = [];
+    stationEvents[st].push(r);
+  });
+
+  const stats = {};
+  const stationKeys = Object.keys(stationEvents).sort((a, b) => a.localeCompare(b));
+
+  stationKeys.forEach(station => {
+    const evs = stationEvents[station].slice().sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+    let runSum = 0;
+    let waitSum = 0;
+    const durations = [];
+
+    evs.forEach((r, idx) => {
+      const dur = Number(r.duration_sec) || 0;
+      runSum += dur;
+      durations.push(dur);
+
+      if (idx === 0) {
+        const curStart = new Date(r.start_time).getTime();
+        if (lineStartTime !== null && !isNaN(curStart)) {
+          const preWait = (curStart - lineStartTime) / 1000;
+          if (preWait > 0 && preWait < 600) waitSum += preWait;
+        }
+      } else {
+        const prevFinish = new Date(evs[idx - 1].finish_time).getTime();
+        const curStart = new Date(r.start_time).getTime();
+        if (!isNaN(prevFinish) && !isNaN(curStart)) {
+          const gap = (curStart - prevFinish) / 1000;
+          if (gap > 0 && gap < 600) waitSum += gap;
+        }
+      }
+    });
+
+    const avg = durations.length > 0 ? runSum / durations.length : 0;
+    const variance = durations.length > 1
+      ? durations.reduce((acc, v) => acc + Math.pow(v - avg, 2), 0) / (durations.length - 1)
+      : 0;
+    const sd = Math.sqrt(variance);
+    const cv = avg > 0 ? sd / avg : 0.25;
+
+    stats[station] = { qty: evs.length, runSum, waitSum, avgCycle: avg, sd, cv };
+  });
+
+  window.latestStationStats = stats;
+
+  let maxAvgCycle = 0;
+  let bottleneckStation = null;
+  stationKeys.forEach(station => {
+    const s = stats[station];
+    if (s.qty > 0 && s.avgCycle > maxAvgCycle) {
+      maxAvgCycle = s.avgCycle;
+      bottleneckStation = station;
+    }
+  });
+  window.currentBottleneckStation = bottleneckStation;
+  window.currentMaxCycle = maxAvgCycle;
+
+  const banner = document.getElementById("bottleneckBanner");
+  const bannerText = document.getElementById("bottleneckBannerText");
+  if (bottleneckStation && maxAvgCycle > 0) {
+    banner.style.display = "flex";
+    bannerText.innerHTML = `本組產線瓶頸站：<b style="font-size:16px; color:#dc2626;">${bottleneckStation}</b>（實測平均 Cycle Time: <b style="font-size:16px; color:#dc2626;">${maxAvgCycle.toFixed(1)} 秒</b>）`;
+  } else {
+    banner.style.display = "none";
+  }
+
+  const curGroup = document.getElementById("groupSelect").value;
+  let activityTaktSec = null;
+  let activityOutputSets = 0;
+  let activityTotalSec = 0;
+
+  if (rows.length === 0) {
+    document.getElementById("taktRoundTag").textContent = `檢視場次：${viewRound.label}（尚無完工紀錄）`;
+    document.getElementById("taktOutputCountText").textContent = "0 組";
+    document.getElementById("taktTotalTimeText").textContent = "0.0 秒";
+    document.getElementById("taktValueText").textContent = "-- 秒 / 組";
+    document.getElementById("taktFormulaDetailText").textContent = "完成作業後自動計算";
+  } else {
+    const lastSt = stationKeys[stationKeys.length - 1];
+    activityOutputSets = lastSt ? stats[lastSt].qty : 0;
+    const starts = rows.map(r => new Date(r.start_time).getTime()).filter(t => !isNaN(t));
+    const ends = rows.map(r => new Date(r.finish_time).getTime()).filter(t => !isNaN(t));
+    if (starts.length && ends.length && Math.max(...ends) >= Math.min(...starts)) {
+      activityTotalSec = (Math.max(...ends) - Math.min(...starts)) / 1000;
+    }
+    if (activityOutputSets > 0 && activityTotalSec > 0) {
+      activityTaktSec = activityTotalSec / activityOutputSets;
+    }
+    document.getElementById("taktRoundTag").textContent = `計算場次：${viewRound.label}`;
+    document.getElementById("taktOutputCountText").textContent = `${activityOutputSets} 組`;
+    document.getElementById("taktOutputSubText").textContent = `終點工站 ${lastSt || "-"} 累計產出`;
+    document.getElementById("taktTotalTimeText").textContent = `${activityTotalSec.toFixed(1)} 秒`;
+    document.getElementById("taktValueText").textContent = activityTaktSec !== null ? `${activityTaktSec.toFixed(1)} 秒 / 組` : "-- 秒 / 組";
+    document.getElementById("taktFormulaDetailText").textContent = activityTaktSec !== null
+      ? `${activityTotalSec.toFixed(1)} 秒 ÷ ${activityOutputSets} 組`
+      : "等待成品產出";
+  }
+
+  let totalQty = 0, totalRun = 0, totalWait = 0;
+  stationKeys.forEach(station => {
+    const s = stats[station];
+    const avgWait = s.qty > 0 ? s.waitSum / s.qty : 0;
+    const denom = s.runSum + s.waitSum;
+    const util = denom > 0 ? (s.runSum / denom) * 100 : 0;
+    totalQty += s.qty;
+    totalRun += s.runSum;
+    totalWait += s.waitSum;
+
+    const isBottleneck = (station === bottleneckStation && maxAvgCycle > 0);
+    const tr = document.createElement("tr");
+    if (isBottleneck) tr.style.backgroundColor = "#fef2f2";
+
+    const partNo = getStationPart(curGroup, station);
+    let taktCompareHtml = "-";
+    if (activityTaktSec !== null && activityTaktSec > 0) {
+      const ratioPct = ((s.avgCycle / activityTaktSec) * 100).toFixed(0);
+      taktCompareHtml = `<b>${ratioPct}%</b>`;
+    }
+
+    tr.innerHTML = `
+      <td><b>${station}</b>${isBottleneck ? ' <span style="background:#ef4444;color:#fff;font-size:11px;padding:1px 6px;border-radius:4px;">🚨 瓶頸</span>' : ""}</td>
+      <td>${partNo || "-"}</td>
+      <td>${s.qty}</td>
+      <td style="${isBottleneck ? "color:#dc2626;font-weight:800;" : ""}">${s.avgCycle.toFixed(1)}</td>
+      <td>${s.sd.toFixed(1)}s / CV ${s.cv.toFixed(2)}</td>
+      <td>${taktCompareHtml}</td>
+      <td>${s.runSum.toFixed(1)}</td>
+      <td>${avgWait.toFixed(1)}</td>
+      <td>${s.waitSum.toFixed(1)}</td>
+      <td><b>${util.toFixed(1)}%</b></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  if (stationKeys.length > 0) {
+    const sumAvgCycle = stationKeys.reduce((acc, k) => acc + stats[k].avgCycle, 0);
+    const overallAvgWait = totalQty > 0 ? (totalWait / totalQty).toFixed(1) : "0.0";
+    const totalDenom = totalRun + totalWait;
+    const overallUtil = totalDenom > 0 ? ((totalRun / totalDenom) * 100).toFixed(1) : "0.0";
+    const trTotal = document.createElement("tr");
+    trTotal.style.backgroundColor = "#f1f5f9";
+    trTotal.style.fontWeight = "bold";
+    trTotal.innerHTML = `
+      <td style="color:#1e40af;">🎯 全線總結</td>
+      <td>-</td>
+      <td>${totalQty}</td>
+      <td>${sumAvgCycle.toFixed(1)}s (均 ${(sumAvgCycle / stationKeys.length).toFixed(1)}s)</td>
+      <td>-</td>
+      <td>${activityTaktSec !== null ? activityTaktSec.toFixed(1) + "s/組" : "-"}</td>
+      <td>${totalRun.toFixed(1)}</td>
+      <td>${overallAvgWait}</td>
+      <td>${totalWait.toFixed(1)}</td>
+      <td style="color:#0f766e;">${overallUtil}%</td>
+    `;
+    tbody.appendChild(trTotal);
+  }
+}
+
+function showTable(data) {
+  const tbody = document.querySelector("#dataTable tbody");
+  tbody.innerHTML = "";
+  const safeData = Array.isArray(data) ? data : [];
+
+  document.getElementById("countAll").textContent = safeData.length;
+  document.getElementById("countOfficial").textContent = safeData.filter(r => !isTestProductId(r.product_id)).length;
+  document.getElementById("countTest").textContent = safeData.filter(r => isTestProductId(r.product_id)).length;
+
+  let filtered = safeData;
+  if (currentTableFilter === "OFFICIAL") {
+    filtered = safeData.filter(r => !isTestProductId(r.product_id));
+  } else if (currentTableFilter === "TEST") {
+    filtered = safeData.filter(r => {
+      if (!isTestProductId(r.product_id)) return false;
+      if (currentTestRoundFilter !== "ALL_TEST") {
+        return getTestRoundFromProductId(r.product_id) === parseInt(currentTestRoundFilter, 10);
+      }
+      return true;
+    });
+  }
+
+  filtered.forEach((row, idx) => {
+    const partNo = getStationPart(row.group_id, row.station_id);
+    const stSplit = splitToTaiwanDateAndTime(row.start_time);
+    const fnSplit = splitToTaiwanDateAndTime(row.finish_time);
+    let wipDisplay = row.wip_before_start;
+    if (wipDisplay === 9999 || wipDisplay >= 999) wipDisplay = `<span style="color:#16a34a;font-weight:bold;">充足 (起點)</span>`;
+    else if (wipDisplay === 0) wipDisplay = `<span style="color:#dc2626;font-weight:bold;">0 套 (缺料)</span>`;
+    else if (wipDisplay !== null && wipDisplay !== undefined) wipDisplay = `<b>${wipDisplay} 套</b>`;
+    else wipDisplay = "-";
+
+    const isTest = isTestProductId(row.product_id);
+    const tRound = getTestRoundFromProductId(row.product_id);
+    const prodHtml = isTest
+      ? `<span style="background:#f3e8ff;color:#7e22ce;font-size:11px;padding:1px 6px;border-radius:4px;font-weight:bold;margin-right:4px;">🧪第${tRound || 1}次</span><b>${row.product_id || "-"}</b>`
+      : `<span style="background:#dcfce7;color:#15803d;font-size:11px;padding:1px 6px;border-radius:4px;font-weight:bold;margin-right:4px;">🏆正式</span><b>${row.product_id || "-"}</b>`;
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>#${idx + 1}</td>
+      <td>${row.group_id || "-"}</td>
+      <td>${prodHtml}</td>
+      <td><b>${row.station_id || "-"}</b></td>
+      <td>${partNo || "-"}</td>
+      <td>${wipDisplay}</td>
+      <td>${row.start_date || stSplit.date || "-"}</td>
+      <td>${row.start_clock || stSplit.clock || ""}</td>
+      <td>${row.finish_clock || fnSplit.clock || ""}</td>
+      <td>${row.duration_sec !== null && row.duration_sec !== undefined ? Number(row.duration_sec).toFixed(1) : "-"}</td>
+      <td>${row.wip_after_finish ?? "-"}</td>
+      <td>${row.status || "-"}</td>
+      <td class="admin-only" style="display:${isAdminLoggedIn ? "" : "none"};">
+        <button class="btn-danger" style="padding:3px 8px;font-size:12px;" onclick="deleteSingleRecord('${row.id}')">刪除</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+async function deleteSingleRecord(id) {
+  if (!isAdminLoggedIn || isOfflineDemoMode) return;
+  if (!confirm(`確定要刪除紀錄 ID: ${id} 嗎？`)) return;
+  await fetch(`${SUPABASE_URL}/rest/v1/event?id=eq.${encodeURIComponent(id)}`, {
+    method: "DELETE", headers: getSbHeaders()
+  });
+  loadAll(true);
+}
+
+// ==================== 9. 事件溯源 WIP 階梯圖與時間拆解（繼承 1_4.txt，含 >600s 空窗折疊） ====================
+let ieDisplayedRun = null;
+let ieDisplayedEvents = [];
+let ieDisplayedWips = [];
+let ieWipAnalysis = null;
+const IE_IDLE_PAUSE_LIMIT_MS = 600 * 1000;
+
+const ieSeconds = ms => (ms / 1000).toFixed(1);
+function ieBufferIds(flow) {
+  return [...new Set(flow.filter(f => f.next_station_id && f.line_type !== "REWORK")
+    .map(f => `${f.station_id}_${f.next_station_id}`))];
+}
+
+async function ieReadRows(table, query) {
+  const all = [];
+  for (let offset = 0; offset < 50000; offset += 1000) {
+    const url = `${SUPABASE_URL}/rest/v1/${table}?${query}&limit=1000&offset=${offset}`;
+    const res = await fetch(url, { headers: getSbHeaders() });
+    if (!res.ok) throw new Error(`${table} 查詢失敗：HTTP ${res.status}`);
+    const chunk = await res.json();
+    all.push(...chunk);
+    if (chunk.length < 1000) return all;
+  }
+  return all;
+}
+
+function ieComputeAnalysis(run, changes, events) {
+  const flow = Array.isArray(run.flow_snapshot) ? run.flow_snapshot : [];
+  const edges = ieBufferIds(flow);
+  const start = Date.parse(run.started_at || run.created_at);
+  const end = run.ended_at ? Date.parse(run.ended_at) : Date.now();
+  const valid = Number.isFinite(start) && end >= start && !!run.started_at;
+  const byId = {}, balance = {}, areas = {}, maxima = {}, history = {};
+  const edgeSet = new Set(edges);
+  edges.forEach(id => { balance[id] = 0; areas[id] = 0; maxima[id] = 0; history[id] = []; });
+
+  const changesSorted = [...changes].sort((a, b) => Date.parse(a.event_time) - Date.parse(b.event_time) || a.id - b.id);
+  changesSorted.filter(x => Date.parse(x.event_time) < start).forEach(x => {
+    byId[x.buffer_id] = x.wip_after;
+    if (edgeSet.has(x.buffer_id)) balance[x.buffer_id] = x.wip_after;
+  });
+
+  let total = Object.values(balance).reduce((a, b) => a + b, 0);
+  let totalArea = 0, maxTotal = total, last = start, activeDurationMs = 0;
+  let totalHistory = [{ t: start, y: total }];
+  edges.forEach(id => { maxima[id] = balance[id]; history[id].push({ t: start, y: balance[id] }); });
+
+  let index = 0;
+  while (index < changesSorted.length && Date.parse(changesSorted[index].event_time) < start) index++;
+  while (valid && index < changesSorted.length) {
+    const t = Date.parse(changesSorted[index].event_time);
+    if (t > end) break;
+    const rawDt = Math.max(0, t - last);
+    const dt = rawDt > IE_IDLE_PAUSE_LIMIT_MS ? 0 : rawDt;
+    activeDurationMs += dt;
+    edges.forEach(id => { areas[id] += balance[id] * dt; });
+    totalArea += total * dt;
+    while (index < changesSorted.length && Date.parse(changesSorted[index].event_time) === t) {
+      const ev = changesSorted[index++];
+      byId[ev.buffer_id] = ev.wip_after;
+      if (edgeSet.has(ev.buffer_id)) balance[ev.buffer_id] = ev.wip_after;
+    }
+    total = Object.values(balance).reduce((a, b) => a + b, 0);
+    edges.forEach(id => {
+      maxima[id] = Math.max(maxima[id], balance[id]);
+      history[id].push({ t, y: balance[id] });
+    });
+    maxTotal = Math.max(maxTotal, total);
+    totalHistory.push({ t, y: total });
+    last = t;
+  }
+
+  const rawRest = Math.max(0, end - last);
+  const rest = rawRest > IE_IDLE_PAUSE_LIMIT_MS ? 0 : rawRest;
+  activeDurationMs += rest;
+  edges.forEach(id => { areas[id] += balance[id] * rest; history[id].push({ t: end, y: balance[id] }); });
+  totalArea += total * rest;
+  totalHistory.push({ t: end, y: total });
+  const T = Math.max(1, activeDurationMs);
+
+  const stations = [...new Set(
+    flow.filter(f => f.line_type !== "REWORK")
+      .flatMap(f => [f.station_id, f.next_station_id])
+      .filter(Boolean)
+  )];
+  const starved = [];
+  let starvedTotal = 0, starvedN = 0, readyTotal = 0;
+
+  for (const st of stations) {
+    const pres = [...new Set(flow.filter(f => f.next_station_id === st && f.line_type !== "REWORK").map(f => f.station_id))];
+    if (!pres.length) continue;
+    const stationEvents = events.filter(e => e.station_id === st && e.start_time)
+      .sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time));
+    const hasRaw = changesSorted.some(c => c.buffer_id === "RAW_" + st);
+    const tracked = ["INIT_" + st, ...pres.map(p => p + "_" + st), ...(hasRaw ? ["RAW_" + st] : [])];
+    const predEvents = events.filter(e => pres.includes(e.station_id) && e.start_time);
+    const predEarliestStart = predEvents.length
+      ? Math.min(...predEvents.map(e => Date.parse(e.start_time)).filter(Number.isFinite))
+      : start;
+    const gapList = [];
+    let gapStart = Math.max(start, predEarliestStart);
+    for (const ev of stationEvents) {
+      const s = Date.parse(ev.start_time);
+      if (s > gapStart && s <= end) gapList.push([gapStart, s]);
+      gapStart = ev.finish_time ? Math.max(s, Date.parse(ev.finish_time)) : Infinity;
+    }
+
+    let starveMs = 0, readyMs = 0, count = 0;
+    for (const [a, b] of gapList) {
+      const cur = {};
+      tracked.forEach(k => cur[k] = 0);
+      changesSorted.forEach(c => {
+        const t = Date.parse(c.event_time);
+        if (t <= a && tracked.includes(c.buffer_id)) cur[c.buffer_id] = c.wip_after;
+      });
+      const ready = () => (cur["INIT_" + st] > 0 || pres.every(p => cur[p + "_" + st] > 0)) && (!hasRaw || cur["RAW_" + st] > 0);
+      let previous = a, isMissing = !ready(), episodeAccMs = 0;
+      const scoped = changesSorted.filter(c => tracked.includes(c.buffer_id) && Date.parse(c.event_time) > a && Date.parse(c.event_time) < b);
+      for (let k = 0; k < scoped.length;) {
+        const t = Date.parse(scoped[k].event_time);
+        const segDt = (t - previous) > IE_IDLE_PAUSE_LIMIT_MS ? 0 : Math.max(0, t - previous);
+        if (isMissing) { starveMs += segDt; episodeAccMs += segDt; } else readyMs += segDt;
+        while (k < scoped.length && Date.parse(scoped[k].event_time) === t) {
+          const ch = scoped[k++];
+          cur[ch.buffer_id] = ch.wip_after;
+        }
+        const nowMissing = !ready();
+        if (isMissing && !nowMissing) {
+          if (episodeAccMs > 0) { count++; }
+          episodeAccMs = 0;
+        } else if (!isMissing && nowMissing) {
+          episodeAccMs = 0;
+        }
+        isMissing = nowMissing;
+        previous = t;
+      }
+      const tailDt = (b - previous) > IE_IDLE_PAUSE_LIMIT_MS ? 0 : Math.max(0, b - previous);
+      if (isMissing) {
+        starveMs += tailDt;
+        episodeAccMs += tailDt;
+        if (episodeAccMs > 0) count++;
+      } else readyMs += tailDt;
+    }
+    starvedTotal += starveMs;
+    starvedN += count;
+    readyTotal += readyMs;
+    starved.push({ station: st, count, totalMs: starveMs, avgMs: count ? starveMs / count : 0, readyMs });
+  }
+
+  const perBuffer = edges.map(id => ({ id, current: balance[id], avg: valid ? areas[id] / T : 0, max: maxima[id] }));
+  return {
+    start, end, valid, perBuffer,
+    avgTotal: valid ? totalArea / T : 0,
+    maxTotal, lastBuffers: byId, totalHistory, history,
+    starved, starvedTotal, starvedN, readyTotal
+  };
+}
+
+function ieResolveFlowSnapshotForHistorical(group, flowKey, roundEvents) {
+  const cache = window.cachedGroupFlows || {};
+  let flow = cache[flowKey] || cache[group] || [];
+  if (Array.isArray(flow) && flow.length) {
+    return dedupeFlowRows(flow).map(f => ({
+      station_id: (f.station_id || "").trim(),
+      station_name: f.station_name || f.station_id,
+      next_station_id: f.next_station_id ? f.next_station_id.trim() : null,
+      line_type: f.line_type || "MAIN"
+    }));
+  }
+  const activeSt = [...new Set(roundEvents.map(e => (e.station_id || "").trim()).filter(Boolean))].sort();
+  return activeSt.map((st, idx) => ({
+    station_id: st,
+    station_name: st,
+    next_station_id: idx < activeSt.length - 1 ? activeSt[idx + 1] : null,
+    line_type: "MAIN"
+  }));
+}
+
+async function ieReconstructAndImportHistoricalWip(group, viewRound, flowKey) {
+  const roundEvents = (currentEvents || [])
+    .filter(r => r.group_id === group && isEventInTargetRoundAllStatus(r, viewRound) && r.start_time)
+    .sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time));
+  if (!roundEvents.length) return null;
+
+  const flowSnapshot = ieResolveFlowSnapshotForHistorical(group, flowKey, roundEvents);
+  const startTimes = roundEvents.map(e => Date.parse(e.start_time)).filter(Number.isFinite);
+  const endTimes = roundEvents.map(e => Date.parse(e.finish_time || e.start_time)).filter(Number.isFinite);
+  const minStartMs = Math.min(...startTimes);
+  const maxEndMs = Math.max(...endTimes);
+  const startedAtIso = new Date(minStartMs).toISOString();
+  const endedAtIso = new Date(maxEndMs).toISOString();
+
+  const rawDeltas = [];
+  const nextMap = {};
+  const predsMap = {};
+  flowSnapshot.forEach(f => {
+    if (f.line_type === "REWORK") return;
+    const u = f.station_id, v = f.next_station_id;
+    if (u && v) {
+      if (!nextMap[u]) nextMap[u] = [];
+      nextMap[u].push(v);
+      if (!predsMap[v]) predsMap[v] = [];
+      predsMap[v].push(u);
+    }
+  });
+
+  const allRaw = JSON.parse(localStorage.getItem("ie_chair_group_station_raw") || "{}");
+  const groupRaw = allRaw[flowKey] || allRaw[group] || {};
+  Object.keys(predsMap).forEach(st => {
+    let subInit = Number(groupRaw[st]?.subInit || 0);
+    const stFirstEv = roundEvents.find(e => (e.station_id || "").trim() === st && e.start_time);
+    if (stFirstEv && stFirstEv.wip_before_start != null) {
+      const wb = Number(stFirstEv.wip_before_start);
+      if (Number.isFinite(wb) && wb > 0 && wb < 900) {
+        const firstStartMs = Date.parse(stFirstEv.start_time);
+        const minPredDoneBeforeFirst = Math.min(...predsMap[st].map(p =>
+          roundEvents.filter(e => (e.station_id || "").trim() === p && e.finish_time && Date.parse(e.finish_time) <= firstStartMs).length
+        ));
+        const inferredInitSets = Math.max(0, wb - (Number.isFinite(minPredDoneBeforeFirst) ? minPredDoneBeforeFirst : 0));
+        if (inferredInitSets > subInit) subInit = inferredInitSets;
+      }
+    }
+    if (subInit > 0) {
+      predsMap[st].forEach(p => {
+        rawDeltas.push({
+          t: minStartMs - 1000,
+          event_time: new Date(minStartMs - 1000).toISOString(),
+          buffer_id: `${p}_${st}`,
+          station_id: st,
+          action: "INIT",
+          delta: subInit,
+          event_id: null
+        });
+      });
+    }
+  });
+
+  roundEvents.forEach(ev => {
+    const st = (ev.station_id || "").trim();
+    if (!st) return;
+    if (ev.start_time && predsMap[st] && predsMap[st].length) {
+      const tMs = Date.parse(ev.start_time);
+      if (Number.isFinite(tMs)) {
+        predsMap[st].forEach(p => {
+          rawDeltas.push({
+            t: tMs,
+            event_time: new Date(tMs).toISOString(),
+            buffer_id: `${p}_${st}`,
+            station_id: st,
+            action: "START_CONSUME",
+            delta: -1,
+            event_id: ev.id || null
+          });
+        });
+      }
+    }
+    const statusUpper = String(ev.status || "").toUpperCase();
+    if (ev.finish_time && statusUpper !== "SCRAP" && statusUpper !== "NG" && nextMap[st] && nextMap[st].length) {
+      const tMs = Date.parse(ev.finish_time);
+      if (Number.isFinite(tMs)) {
+        nextMap[st].forEach(nxt => {
+          rawDeltas.push({
+            t: tMs,
+            event_time: new Date(tMs).toISOString(),
+            buffer_id: `${st}_${nxt}`,
+            station_id: st,
+            action: "FINISH_PRODUCE",
+            delta: 1,
+            event_id: ev.id || null
+          });
+        });
+      }
+    }
+  });
+
+  rawDeltas.sort((a, b) => a.t - b.t || (b.delta - a.delta));
+  const runningBalance = {};
+  const changes = rawDeltas.map((d, idx) => {
+    const cur = runningBalance[d.buffer_id] || 0;
+    const after = Math.max(0, cur + d.delta);
+    const actualDelta = after - cur;
+    runningBalance[d.buffer_id] = after;
+    const evSplit = splitToTaiwanDateAndTime(d.event_time);
+    return {
+      id: idx + 1,
+      group_id: group,
+      flow_key: flowKey,
+      buffer_id: d.buffer_id,
+      station_id: d.station_id,
+      action: d.action,
+      delta: actualDelta,
+      wip_after: after,
+      event_id: d.event_id,
+      event_date: evSplit.date,
+      event_clock: evSplit.clock,
+      event_time: d.event_time
+    };
+  });
+
+  return {
+    run: {
+      id: `hist-${flowKey}`,
+      group_id: group,
+      flow_key: flowKey,
+      status: viewRound.isLive ? "ACTIVE" : "CLOSED",
+      flow_snapshot: flowSnapshot,
+      created_at: startedAtIso,
+      started_at: startedAtIso,
+      ended_at: endedAtIso,
+      is_historical_reconstructed: true
+    },
+    changes,
+    events: roundEvents
+  };
+}
+
+async function ieManualBackfillCurrentRun() {
+  const group = document.getElementById("groupSelect").value;
+  const viewRound = getEffectiveViewRound();
+  const flowKey = getFlowKeyForRound(group, viewRound);
+  const built = await ieReconstructAndImportHistoricalWip(group, viewRound, flowKey);
+  if (!built) {
+    alert(`【${group} - ${viewRound.label}】目前沒有歷史 Event 紀錄可供重建！`);
+    return;
+  }
+  await ieUpdateWipDashboard(group, viewRound);
+  toast(`✓ 已重建 ${built.changes.length} 筆 WIP 軌跡`);
+}
+
+async function ieUpdateWipDashboard(group, viewRound) {
+  const status = document.getElementById("ieWipStatus");
+  const flowKey = getFlowKeyForRound(group, viewRound);
+  try {
+    let run = null, changes = [], events = [];
+    if (!isOfflineDemoMode) {
+      try {
+        const runs = await ieReadRows("production_run", `group_id=eq.${encodeURIComponent(group)}&flow_key=eq.${encodeURIComponent(flowKey)}&select=*&order=created_at.desc`);
+        if (runs.length > 0) {
+          run = runs[0];
+          const [dbChanges, dbEvents] = await Promise.all([
+            ieReadRows("wip_timeline", `run_id=eq.${run.id}&select=*&order=id.asc`).catch(() => []),
+            ieReadRows("event", `run_id=eq.${run.id}&select=*&order=start_time.asc`).catch(() => [])
+          ]);
+          changes = dbChanges;
+          events = dbEvents;
+        }
+      } catch (e) {}
+    }
+
+    if (!run || !changes.length) {
+      const built = await ieReconstructAndImportHistoricalWip(group, viewRound, flowKey);
+      if (built) {
+        run = built.run;
+        changes = built.changes;
+        events = built.events;
+      }
+    }
+
+    if (!run) {
+      ieDisplayedRun = null;
+      ieWipAnalysis = null;
+      status.textContent = "此組、此場次尚無打卡紀錄或 WIP 時間軸。";
+      ["ieAvgWip", "ieMaxWip", "ieStarvedTotal", "ieStarvedAvg"].forEach(id => document.getElementById(id).textContent = "--");
+      document.querySelector("#ieBufferStats tbody").innerHTML = "";
+      document.querySelector("#ieStarvedStats tbody").innerHTML = "";
+      document.getElementById("ieWipChart").textContent = "尚無 WIP 事件";
+      return;
+    }
+
+    ieDisplayedRun = run;
+    ieDisplayedWips = changes;
+    ieDisplayedEvents = events;
+    ieUpdateReworkCost();
+
+    const analysis = ieComputeAnalysis(run, changes, events);
+    ieWipAnalysis = analysis;
+    const fmt = n => Number(n || 0).toFixed(2);
+    document.getElementById("ieAvgWip").textContent = analysis.valid ? fmt(analysis.avgTotal) + " 件" : "--";
+    document.getElementById("ieMaxWip").textContent = analysis.valid ? analysis.maxTotal + " 件" : "--";
+    document.getElementById("ieStarvedTotal").textContent = ieSeconds(analysis.starvedTotal) + " 秒";
+    document.getElementById("ieStarvedAvg").textContent = ieSeconds(analysis.starvedN ? analysis.starvedTotal / analysis.starvedN : 0) + " 秒";
+    status.textContent = `場次 ${run.flow_key}｜WIP 事件 ${changes.length} 筆（加工紀錄 ${events.length} 筆）`;
+
+    const bufferTb = document.querySelector("#ieBufferStats tbody");
+    bufferTb.innerHTML = "";
+    analysis.perBuffer.forEach(r => {
+      const tr = bufferTb.insertRow();
+      [r.id, r.current, fmt(r.avg), r.max].forEach(x => tr.insertCell().textContent = x);
+    });
+
+    const starveTb = document.querySelector("#ieStarvedStats tbody");
+    starveTb.innerHTML = "";
+    analysis.starved.forEach(r => {
+      const tr = starveTb.insertRow();
+      [r.station, r.count, ieSeconds(r.totalMs), ieSeconds(r.avgMs), ieSeconds(r.readyMs)].forEach(x => tr.insertCell().textContent = x);
+    });
+
+    const sel = document.getElementById("ieWipBufferSelect"), prior = sel.value;
+    sel.innerHTML = "";
+    [["TOTAL", "全線合計"], ...analysis.perBuffer.map(x => [x.id, x.id])].forEach(([v, label]) => {
+      const opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = label;
+      sel.appendChild(opt);
+    });
+    sel.value = [...sel.options].some(o => o.value === prior) ? prior : "TOTAL";
+    ieDrawSelectedWipChart();
+  } catch (e) {
+    status.textContent = "WIP 分析失敗：" + e.message;
+  }
+}
+
+function ieBuildCompressedTimeMapper(startMs, endMs, allTimesMs) {
+  const VISUAL_PAUSE_MS = 15000;
+  const sorted = [...new Set([startMs, endMs, ...allTimesMs.filter(t => Number.isFinite(t) && t >= startMs && t <= endMs)])].sort((a, b) => a - b);
+  const anchors = [{ real: sorted[0], virt: 0, active: 0, isBreakAfter: false, breakSec: 0 }];
+  let virtAcc = 0, activeAcc = 0;
+  const breaks = [];
+
+  for (let i = 1; i < sorted.length; i++) {
+    const dt = Math.max(0, sorted[i] - sorted[i - 1]);
+    if (dt > IE_IDLE_PAUSE_LIMIT_MS) {
+      anchors[anchors.length - 1].isBreakAfter = true;
+      anchors[anchors.length - 1].breakSec = Math.round(dt / 1000);
+      breaks.push({ virtMid: virtAcc + VISUAL_PAUSE_MS / 2, breakSec: Math.round(dt / 1000) });
+      virtAcc += VISUAL_PAUSE_MS;
+    } else {
+      virtAcc += dt;
+      activeAcc += dt;
+    }
+    anchors.push({ real: sorted[i], virt: virtAcc, active: activeAcc, isBreakAfter: false, breakSec: 0 });
+  }
+
+  const totalVirtMs = Math.max(1, virtAcc);
+  const totalActiveMs = Math.max(1, activeAcc);
+
+  function toVirt(tMs) {
+    if (tMs <= anchors[0].real) return 0;
+    if (tMs >= anchors[anchors.length - 1].real) return totalVirtMs;
+    for (let i = 0; i < anchors.length - 1; i++) {
+      const a0 = anchors[i], a1 = anchors[i + 1];
+      if (tMs >= a0.real && tMs <= a1.real) {
+        return a0.virt + ((tMs - a0.real) / Math.max(1, a1.real - a0.real)) * (a1.virt - a0.virt);
+      }
+    }
+    return totalVirtMs;
+  }
+
+  function toActiveSec(tMs) {
+    if (tMs <= anchors[0].real) return 0;
+    if (tMs >= anchors[anchors.length - 1].real) return totalActiveMs / 1000;
+    for (let i = 0; i < anchors.length - 1; i++) {
+      const a0 = anchors[i], a1 = anchors[i + 1];
+      if (tMs >= a0.real && tMs <= a1.real) {
+        if (a0.isBreakAfter) return a0.active / 1000;
+        return (a0.active + ((tMs - a0.real) / Math.max(1, a1.real - a0.real)) * (a1.active - a0.active)) / 1000;
+      }
+    }
+    return totalActiveMs / 1000;
+  }
+
+  function fromVirtRatio(ratio) {
+    const targetV = Math.max(0, Math.min(1, ratio)) * totalVirtMs;
+    for (let i = 0; i < anchors.length - 1; i++) {
+      const a0 = anchors[i], a1 = anchors[i + 1];
+      if (targetV >= a0.virt && targetV <= a1.virt) {
+        const r = (targetV - a0.virt) / Math.max(1, a1.virt - a0.virt);
+        return {
+          realMs: a0.real + r * (a1.real - a0.real),
+          activeSec: a0.isBreakAfter ? (a0.active / 1000) : ((a0.active + r * (a1.active - a0.active)) / 1000)
+        };
+      }
+    }
+    const last = anchors[anchors.length - 1];
+    return { realMs: last.real, activeSec: last.active / 1000 };
+  }
+
+  return { totalVirtMs, totalActiveMs, breaks, toVirt, toActiveSec, fromVirtRatio };
+}
+
+function ieDrawSelectedWipChart() {
+  const target = document.getElementById("ieWipChart");
+  const a = ieWipAnalysis;
+  if (!a || !a.valid) { target.textContent = "等待首筆開工事件"; return; }
+  const buffer = document.getElementById("ieWipBufferSelect").value;
+  const xAxisMode = document.getElementById("ieWipXAxisMode")?.value || "BOTH";
+  const records = buffer === "TOTAL" ? a.totalHistory : (a.history[buffer] || []);
+  if (!records.length) { target.textContent = "此 Buffer 尚無 WIP 變化紀錄"; return; }
+
+  const max = Math.max(1, ...records.map(r => r.y));
+  const avgVal = buffer === "TOTAL" ? Number(a.avgTotal || 0) : Number((a.perBuffer.find(b => b.id === buffer)?.avg) || 0);
+  const W = 860, H = 300, padL = 60, padR = 30, padT = 26, padB = 58;
+  const plotW = W - padL - padR, plotH = H - padT - padB, baseY = padT + plotH;
+
+  const allEventMs = [
+    ...records.map(r => r.t),
+    ...(ieDisplayedWips || []).map(c => Date.parse(c.event_time)).filter(Number.isFinite)
+  ];
+  const mapper = ieBuildCompressedTimeMapper(a.start, a.end, allEventMs);
+  const x = t => padL + Math.max(0, Math.min(1, mapper.toVirt(t) / mapper.totalVirtMs)) * plotW;
+  const y = v => baseY - plotH * (Math.max(0, v) / max);
+
+  const yStep = max <= 10 ? 1 : (max <= 25 ? 2 : Math.ceil(max / 8));
+  const yTicks = [];
+  for (let v = 0; v <= max; v += yStep) yTicks.push(v);
+  if (yTicks[yTicks.length - 1] !== max) yTicks.push(max);
+
+  const yGridHtml = yTicks.map(v => {
+    const py = y(v).toFixed(1);
+    return `<line x1="${padL}" y1="${py}" x2="${padL + plotW}" y2="${py}" stroke="${v === 0 ? "#64748b" : "#e2e8f0"}" stroke-width="${v === 0 ? "1.5" : "1"}" ${v === 0 ? "" : 'stroke-dasharray="4 3"'}/>
+            <text x="${padL - 8}" y="${(Number(py) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="#334155">${v} 件</text>`;
+  }).join("");
+
+  const xTicks = [];
+  for (let i = 0; i <= 6; i++) {
+    const ratio = i / 6;
+    const mapped = mapper.fromVirtRatio(ratio);
+    xTicks.push({ tMs: mapped.realMs, elapsedSec: mapped.activeSec, px: padL + plotW * ratio });
+  }
+  const xGridHtml = xTicks.map((tk, idx) => {
+    const px = tk.px.toFixed(1);
+    const anchor = idx === 0 ? "start" : (idx === 6 ? "end" : "middle");
+    const elStr = idx === 0 ? "0s" : `+${Math.round(tk.elapsedSec)}s`;
+    const clkStr = new Date(tk.tMs).toTimeString().slice(0, 8);
+    const lbl = xAxisMode === "ELAPSED"
+      ? `<text x="${px}" y="${baseY + 20}" text-anchor="${anchor}" font-size="11.5" font-weight="700" fill="#0f766e">${elStr}</text>`
+      : (xAxisMode === "CLOCK"
+        ? `<text x="${px}" y="${baseY + 20}" text-anchor="${anchor}" font-size="11.5" fill="#334155">${clkStr}</text>`
+        : `<text x="${px}" y="${baseY + 18}" text-anchor="${anchor}" font-size="11.5" font-weight="700" fill="#0f766e">${elStr}</text>
+           <text x="${px}" y="${baseY + 34}" text-anchor="${anchor}" font-size="10.5" fill="#64748b">${clkStr}</text>`);
+    return `<line x1="${px}" y1="${padT}" x2="${px}" y2="${baseY}" stroke="#f1f5f9"/>${lbl}`;
+  }).join("");
+
+  const breakLinesHtml = mapper.breaks.map(b => {
+    const bPx = (padL + (b.virtMid / mapper.totalVirtMs) * plotW).toFixed(1);
+    const bMin = Math.round(b.breakSec / 60);
+    return `<line x1="${bPx}" y1="${padT}" x2="${bPx}" y2="${baseY}" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <text x="${bPx}" y="${padT + 12}" text-anchor="middle" font-size="10" font-weight="700" fill="#7e22ce">⏸️已折疊空窗(${bMin}m)</text>`;
+  }).join("");
+
+  const points = [];
+  const areaPoints = [`M ${x(records[0].t).toFixed(1)} ${baseY.toFixed(1)}`];
+  records.forEach((p, i) => {
+    const px = x(p.t).toFixed(1), py = y(p.y).toFixed(1);
+    if (i === 0) {
+      points.push(`M ${px} ${py}`);
+      areaPoints.push(`L ${px} ${py}`);
+    } else {
+      points.push(`H ${px} V ${py}`);
+      areaPoints.push(`H ${px} V ${py}`);
+    }
+  });
+  areaPoints.push(`L ${x(records[records.length - 1].t).toFixed(1)} ${baseY.toFixed(1)} Z`);
+
+  const avgLineHtml = (avgVal > 0 && avgVal <= max)
+    ? `<line x1="${padL}" y1="${y(avgVal).toFixed(1)}" x2="${padL + plotW}" y2="${y(avgVal).toFixed(1)}" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6 4"/>
+       <text x="${padL + plotW - 6}" y="${(y(avgVal) - 6).toFixed(1)}" text-anchor="end" font-size="11" font-weight="700" fill="#b45309">時間加權平均: ${avgVal.toFixed(2)} 件</text>`
+    : "";
+
+  const dotsHtml = records.map(p => {
+    const px = x(p.t).toFixed(1), py = y(p.y).toFixed(1);
+    const elSec = mapper.toActiveSec(p.t).toFixed(1);
+    const clk = new Date(p.t).toLocaleTimeString();
+    return `<g class="ie-dot" data-el="${elSec}" data-clk="${clk}" data-wip="${p.y}" style="cursor:pointer;">
+              <circle cx="${px}" cy="${py}" r="10" fill="transparent"/>
+              <circle cx="${px}" cy="${py}" r="4" fill="#0d9488" stroke="#fff" stroke-width="1.5"/>
+            </g>`;
+  }).join("");
+
+  target.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%; min-width:540px; display:block;">
+      ${yGridHtml}${xGridHtml}${breakLinesHtml}
+      <path d="${areaPoints.join(" ")}" fill="rgba(20,184,166,0.14)"/>
+      ${avgLineHtml}
+      <path d="${points.join(" ")}" fill="none" stroke="#0d9488" stroke-width="2.5"/>
+      ${dotsHtml}
+    </svg>
+    <div id="ieWipTip" style="display:none; position:absolute; background:#0f172a; color:#fff; padding:6px 10px; border-radius:6px; font-size:12px; pointer-events:none;"></div>`;
+
+  const tip = document.getElementById("ieWipTip");
+  target.querySelectorAll(".ie-dot").forEach(g => {
+    g.addEventListener("mouseenter", e => {
+      tip.innerHTML = `⏱️ +${g.dataset.el}s (${g.dataset.clk})<br>📦 在製品 WIP: <b>${g.dataset.wip} 件</b>`;
+      tip.style.display = "block";
+      tip.style.left = Math.min(target.clientWidth - 170, Math.max(10, e.offsetX + 12)) + "px";
+      tip.style.top = Math.max(10, e.offsetY - 40) + "px";
+    });
+    g.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  });
+}
+
+function ieUpdateReworkCost() {
+  const rate = Math.max(0, Number(document.getElementById("ieReworkHourlyCost")?.value) || 0);
+  const rw = new Set(((ieDisplayedRun && ieDisplayedRun.flow_snapshot) || []).filter(f => f.line_type === "REWORK").map(f => f.station_id));
+  const done = (ieDisplayedEvents || []).filter(ev => ev.status === "COMPLETED" && rw.has(ev.station_id));
+  const total = done.reduce((acc, ev) => acc + (Number(ev.duration_sec) || 0), 0);
+  document.getElementById("ieReworkSummary").textContent = `重工完成 ${done.length} 件｜累計 ${total.toFixed(1)} 秒`;
+  document.getElementById("ieReworkCost").textContent = `估計成本：${(total / 3600 * rate).toFixed(2)} 元`;
+}
+
+function ieExportWipCsv() {
+  if (!ieDisplayedRun || !ieDisplayedWips.length) return alert("沒有可匯出的 WIP 事件");
+  const cols = ["run_id","group_id","flow_key","buffer_id","station_id","action","delta","wip_after","event_id","event_date","event_clock","event_time"];
+  const lines = [cols.join(","), ...ieDisplayedWips.map(r => cols.map(c => `"${String(r[c] ?? "").replaceAll('"', '""')}"`).join(","))];
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `WIP_${ieDisplayedRun.flow_key}.csv`;
+  a.click();
+}
+
+async function ieCloseSelectedRun() {
+  if (!isAdminLoggedIn || !ieDisplayedRun || isOfflineDemoMode) return;
+  if (!confirm("確定結束本次生產觀察？")) return;
+  await fetch(`${SUPABASE_URL}/rest/v1/rpc/ie_close_run`, {
+    method: "POST", headers: getSbHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ p_run_id: ieDisplayedRun.id })
+  });
+  loadAll(true);
+}
+
+// ==================== 10. CSV 與 Relay JSON 3.0 匯出 ====================
+document.getElementById("downloadBtn").onclick = () => {
+  if (currentEvents.length === 0) return;
+  const cols = ["id","group_id","product_id","station_id","wip_before_start","start_date","start_clock","finish_date","finish_clock","start_time","finish_time","duration_sec","wip_after_finish","status"];
+  const csvRows = [cols.join(",")];
+  currentEvents.forEach(row => {
+    const stSplit = splitToTaiwanDateAndTime(row.start_time);
+    const fnSplit = splitToTaiwanDateAndTime(row.finish_time);
+    csvRows.push([
+      row.id, row.group_id, row.product_id ?? "", row.station_id, row.wip_before_start ?? "",
+      row.start_date || stSplit.date, row.start_clock || stSplit.clock,
+      row.finish_date || fnSplit.date, row.finish_clock || fnSplit.clock,
+      row.start_time ?? "", row.finish_time ?? "", row.duration_sec ?? "", row.wip_after_finish ?? "", row.status
+    ].join(","));
+  });
+  const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `ie_chair_data_${document.getElementById("groupSelect").value}.csv`;
+  link.click();
+};
+
+document.getElementById("downloadJsonBtn").onclick = async () => {
+  if (currentEvents.length === 0) return;
+  const selectedGroup = document.getElementById("groupSelect").value;
+  const toTwIso = iso => {
+    if (!iso) return null;
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? iso : new Date(d.getTime() + 8 * 3600 * 1000).toISOString().replace("Z", "+08:00");
+  };
+
+  const roundsInEvents = new Map();
+  const ta1Events = currentEvents.map(row => {
+    const grp = String(row.group_id || "").trim().split("-")[0];
+    const isT = isTestProductId(row.product_id);
+    const rRound = isT ? (getTestRoundFromProductId(row.product_id) || 1) : null;
+    const runCode = isT ? `${grp}-T${rRound}` : `${grp}-OFFICIAL`;
+    if (!roundsInEvents.has(runCode)) {
+      roundsInEvents.set(runCode, {
+        group: grp, flowKey: runCode,
+        viewRound: !isT ? { mode: "OFFICIAL", round: null, label: "正式實作", isLive: false } : { mode: "TEST", round: rRound, label: `第 ${rRound} 次測試`, isLive: false }
+      });
+    }
+    const isInf = row.wip_before_start === 9999 || Number(row.wip_before_start) >= 9000;
+    return {
+      id: String(row.id || ""), group_id: grp, run_id: runCode, run_code: runCode,
+      product_id: row.product_id || "", station_id: String(row.station_id || "").trim(),
+      start_time: toTwIso(row.start_time), finish_time: toTwIso(row.finish_time),
+      duration_sec: row.duration_sec != null ? Number(row.duration_sec) : null,
+      status: row.status || "COMPLETED",
+      supply_mode: isInf ? "INFINITE" : "BUFFER",
+      wip_before_start: isInf ? null : (row.wip_before_start ?? null),
+      wip_after_finish: row.wip_after_finish ?? null
+    };
+  });
+
+  const ta4ProductionRun = Array.from(roundsInEvents.entries()).map(([runCode, info]) => {
+    const evs = ta1Events.filter(e => e.run_id === runCode);
+    const sMs = Math.min(...evs.map(e => Date.parse(e.start_time)).filter(Number.isFinite));
+    const eMs = Math.max(...evs.map(e => Date.parse(e.finish_time || e.start_time)).filter(Number.isFinite));
+    return {
+      run_id: runCode, run_code: runCode, group_id: info.group,
+      started_at: Number.isFinite(sMs) ? toTwIso(new Date(sMs).toISOString()) : null,
+      ended_at: Number.isFinite(eMs) ? toTwIso(new Date(eMs).toISOString()) : null,
+      duration_sec: (Number.isFinite(sMs) && Number.isFinite(eMs)) ? Number(((eMs - sMs) / 1000).toFixed(1)) : null,
+      status: "CLOSED"
+    };
+  });
+
+  const ta3StationFlow = [];
+  const ta5WipTimeline = [];
+  for (const [runCode, info] of roundsInEvents.entries()) {
+    const rEvs = currentEvents.filter(e => e.group_id === info.group && isEventInTargetRoundAllStatus(e, info.viewRound));
+    const fRows = ieResolveFlowSnapshotForHistorical(info.group, info.flowKey, rEvs);
+    fRows.forEach(f => {
+      ta3StationFlow.push({
+        group_id: info.group, run_id: runCode, run_code: runCode,
+        station_id: f.station_id, station_name: f.station_name || f.station_id,
+        line_type: f.line_type || "MAIN", next_station_id: f.next_station_id || null
+      });
+    });
+    const built = await ieReconstructAndImportHistoricalWip(info.group, info.viewRound, info.flowKey);
+    if (built && built.changes) {
+      built.changes.forEach((c, i) => {
+        const parts = String(c.buffer_id || "").split("_");
+        ta5WipTimeline.push({
+          id: String(c.id ?? `B${i + 1}`), group_id: info.group, run_id: runCode, run_code: runCode,
+          buffer_id: c.buffer_id, from_station: parts[0] || c.station_id, to_station: parts[1] || null,
+          event_time: toTwIso(c.event_time), event_type: c.action,
+          delta_wip: Number(c.delta || 0), wip_after: Number(c.wip_after || 0),
+          source_event_id: c.event_id || null
+        });
+      });
+    }
+  }
+
+  const payload = {
+    metadata: {
+      relay_schema_version: "3.0",
+      timezone: "Asia/Taipei",
+      exported_at: toTwIso(new Date().toISOString()),
+      group_ids: [...new Set(ta1Events.map(e => e.group_id))]
+    },
+    ta1_events: ta1Events,
+    ta2_station_wip: [],
+    ta3_station_flow: ta3StationFlow,
+    ta4_production_run: ta4ProductionRun,
+    ta5_wip_timeline: ta5WipTimeline
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `relay_db_${selectedGroup}.json`;
+  a.click();
+};
+
+// ==================== 11. 工站順序編輯器 Modal ====================
+document.getElementById("openFlowEditorBtn").onclick = openFlowModal;
+
+async function openFlowModal() {
+  if (!isAdminLoggedIn) return alert("請先解鎖管理員權限");
+  const group = document.getElementById("groupSelect").value;
+  if (group === "ALL") return alert("請先選擇單一組別");
+  const viewRound = getEffectiveViewRound();
+  const flowKey = getFlowKeyForRound(group, viewRound);
+
+  document.getElementById("flowModalTitle").textContent = `🛠️ 自訂【${group} - ${viewRound.label}】工站前後流向關係`;
+  document.getElementById("flowModalRoundBadge").textContent = `場次代碼：${flowKey}`;
+  document.getElementById("flowModal").style.display = "block";
+
+  const container = document.getElementById("flowRowsContainer");
+  container.innerHTML = "";
+  const data = await fetchAndResolveFlowsForRound(group, viewRound);
+  if (data.length > 0) {
+    data.forEach(item => addFlowRow(item.station_id, item.next_station_id, item.line_type || "MAIN", false));
+  } else {
+    presetStandardFlow(false);
+  }
+  refreshModalRawConfigs(group);
+}
+
+function closeFlowModal() {
+  document.getElementById("flowModal").style.display = "none";
+}
+
+function getStationsFromFlowModal() {
+  const set = new Set();
+  document.querySelectorAll("#flowRowsContainer .flow-row").forEach(r => {
+    const f = (r.querySelector(".from-st")?.value || "").trim();
+    const t = (r.querySelector(".to-st")?.value || "").trim();
+    if (f) set.add(f);
+    if (t) set.add(t);
+  });
+  const ordered = allStations.filter(s => set.has(s));
+  set.forEach(s => { if (s && !ordered.includes(s)) ordered.push(s); });
+  return ordered.length > 0 ? ordered : [...allStations];
+}
+
+function addFlowRow(fromSt = "ST01", toSt = "", lineType = "MAIN", triggerRefresh = true) {
+  const container = document.getElementById("flowRowsContainer");
+  const row = document.createElement("div");
+  row.className = "flow-row";
+  const fromOpts = allStations.map(s => `<option value="${s}" ${s === fromSt ? "selected" : ""}>${s}</option>`).join("");
+  const toOpts = `<option value="">-- 無(產線終點) --</option>` + allStations.map(s => `<option value="${s}" ${s === toSt ? "selected" : ""}>${s}</option>`).join("");
+  row.innerHTML = `
+    <select class="from-st">${fromOpts}</select>
+    <span style="font-weight:bold; color:#64748b;">➡️ 送往 ➡️</span>
+    <select class="to-st">${toOpts}</select>
+    <select class="line-type" style="font-size:12px;">
+      <option value="MAIN" ${lineType === "MAIN" ? "selected" : ""}>主線 (MAIN)</option>
+      <option value="REWORK" ${lineType === "REWORK" ? "selected" : ""}>線外重工 (REWORK)</option>
+    </select>
+    <button type="button" class="del-flow-btn btn-danger" style="padding:4px 8px; font-size:12px;">🗑️</button>
+  `;
+  container.appendChild(row);
+  const group = document.getElementById("groupSelect").value;
+  row.querySelector(".from-st").onchange = () => refreshModalRawConfigs(group);
+  row.querySelector(".to-st").onchange = () => refreshModalRawConfigs(group);
+  row.querySelector(".del-flow-btn").onclick = () => { row.remove(); refreshModalRawConfigs(group); };
+  if (triggerRefresh) refreshModalRawConfigs(group);
+}
+
+function presetStandardFlow(triggerRefresh = true) {
+  const container = document.getElementById("flowRowsContainer");
+  container.innerHTML = "";
+  for (let i = 0; i < allStations.length; i++) {
+    addFlowRow(allStations[i], i < allStations.length - 1 ? allStations[i + 1] : "", "MAIN", false);
+  }
+  if (triggerRefresh) refreshModalRawConfigs(document.getElementById("groupSelect").value);
+}
+
+function refreshModalRawConfigs(group) {
+  const rawContainer = document.getElementById("modalRawConfigContainer");
+  if (!rawContainer) return;
+  const viewRound = getEffectiveViewRound();
+  const flowKey = getFlowKeyForRound(group, viewRound);
+
+  const flowPairs = [];
+  document.querySelectorAll("#flowRowsContainer .flow-row").forEach(r => {
+    const from = (r.querySelector(".from-st")?.value || "").trim();
+    const to = (r.querySelector(".to-st")?.value || "").trim();
+    const lt = (r.querySelector(".line-type")?.value || "MAIN").trim();
+    if (from && to && lt !== "REWORK") flowPairs.push({ from, to });
+  });
+
+  const allRaw = JSON.parse(localStorage.getItem("ie_chair_group_station_raw") || "{}");
+  const groupRaw = allRaw[flowKey] || allRaw[group] || {};
+  const activeStations = getStationsFromFlowModal();
+  document.getElementById("modalStationCountBadge").textContent = `共 ${activeStations.length} 組上線工站`;
+  rawContainer.innerHTML = "";
+
+  activeStations.forEach(st => {
+    const preds = flowPairs.filter(p => p.to === st).map(p => p.from);
+    const succs = flowPairs.filter(p => p.from === st).map(p => p.to);
+    const isRoot = preds.length === 0;
+    const isSplit = succs.length > 1;
+    const saved = groupRaw[st] || {};
+    const div = document.createElement("div");
+    div.style.cssText = "background:#fff; border:1px solid #fcd34d; border-radius:8px; padding:10px; font-size:12.5px;";
+
+    const splitHtml = isSplit ? `
+      <div style="margin-top:6px; background:#eff6ff; padding:5px 8px; border-radius:6px; border:1px solid #bfdbfe;">
+        🔀 多下游分流 (${succs.join(", ")}):
+        <select id="modalSplitMode_${st}" style="font-size:12px; padding:2px 6px;">
+          <option value="SYNC" ${saved.splitMode !== "ROUND_ROBIN" ? "selected" : ""}>同步全配 (SYNC)</option>
+          <option value="ROUND_ROBIN" ${saved.splitMode === "ROUND_ROBIN" ? "selected" : ""}>輪詢分流 (ROUND_ROBIN)</option>
+        </select>
+      </div>` : "";
+
+    if (isRoot) {
+      div.innerHTML = `<b>🏁 ${st} 起點站</b>（原料無限供應）${splitHtml}`;
+    } else {
+      const subInitVal = saved.subInit ?? 0;
+      const maxWipVal = saved.maxWip ?? 0;
+      div.innerHTML = `
+        <div style="font-weight:bold; margin-bottom:4px;">🧩 ${st}（上游：${preds.join(" + ")}）</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <label>初始備料: <input type="number" id="modalSubInit_${st}" value="${subInitVal}" min="0" style="width:52px; padding:2px 4px;"> 套</label>
+          <label>WIP 上限: <input type="number" id="modalMaxWip_${st}" value="${maxWipVal}" min="0" style="width:52px; padding:2px 4px;" title="0為不限"> 件</label>
+        </div>
+        <div style="margin-top:6px;">
+          <label><input type="checkbox" id="modalRawCheck_${st}" ${saved.hasRaw ? "checked" : ""}> 附加配件 (${st}_RAW)</label>
+          <input type="text" id="modalRawName_${st}" value="${saved.rawName || ""}" placeholder="配件名" style="width:74px; padding:2px 4px; font-size:12px;">
+          <input type="number" id="modalRawInit_${st}" value="${saved.rawInit ?? ""}" placeholder="量" min="0" style="width:48px; padding:2px 4px; font-size:12px;">
+        </div>
+        ${splitHtml}
+      `;
+    }
+    rawContainer.appendChild(div);
+  });
+}
+
+async function saveCustomFlow() {
+  const group = document.getElementById("groupSelect").value;
+  const rows = document.querySelectorAll("#flowRowsContainer .flow-row");
+  if (rows.length === 0) return alert("請至少設定一個工站");
+
+  const viewRound = getEffectiveViewRound();
+  const flowKey = getFlowKeyForRound(group, viewRound);
+  const payload = [];
+  const basePayload = [];
+  const fromSet = new Set(), toSet = new Set(), seen = new Set();
+
+  rows.forEach(r => {
+    const from = (r.querySelector(".from-st").value || "").trim();
+    const to = (r.querySelector(".to-st").value || "").trim() || null;
+    const lt = (r.querySelector(".line-type").value || "MAIN").trim();
+    if (!from) return;
+    const pk = `${from}__${to || ""}`;
+    if (seen.has(pk)) return;
+    seen.add(pk);
+    fromSet.add(from);
+    if (to) toSet.add(to);
+    payload.push({ group_id: flowKey, station_id: from, station_name: from, line_type: lt, next_station_id: to });
+    basePayload.push({ group_id: group, station_id: from, station_name: from, line_type: lt, next_station_id: to });
+  });
+
+  toSet.forEach(sinkSt => {
+    if (!fromSet.has(sinkSt)) {
+      payload.push({ group_id: flowKey, station_id: sinkSt, station_name: sinkSt, line_type: "MAIN", next_station_id: null });
+      basePayload.push({ group_id: group, station_id: sinkSt, station_name: sinkSt, line_type: "MAIN", next_station_id: null });
+    }
+  });
+
+  const allRaw = JSON.parse(localStorage.getItem("ie_chair_group_station_raw") || "{}");
+  const newGroupRaw = {};
+  const activeStations = getStationsFromFlowModal();
+  activeStations.forEach(st => {
+    const preds = payload.filter(p => p.line_type !== "REWORK" && p.next_station_id === st);
+    const isRoot = preds.length === 0;
+    const splitSel = document.getElementById(`modalSplitMode_${st}`);
+    const hasRaw = document.getElementById(`modalRawCheck_${st}`)?.checked || false;
+    newGroupRaw[st] = {
+      isRoot,
+      subInit: isRoot ? 0 : Math.max(0, parseInt(document.getElementById(`modalSubInit_${st}`)?.value || "0", 10) || 0),
+      maxWip: isRoot ? 0 : Math.max(0, parseInt(document.getElementById(`modalMaxWip_${st}`)?.value || "0", 10) || 0),
+      splitMode: splitSel ? splitSel.value : "SYNC",
+      hasRaw,
+      rawName: hasRaw ? (document.getElementById(`modalRawName_${st}`)?.value || "").trim() : "",
+      rawInit: hasRaw ? Math.max(0, parseInt(document.getElementById(`modalRawInit_${st}`)?.value || "0", 10) || 0) : 0
+    };
+  });
+  allRaw[flowKey] = newGroupRaw;
+  if (viewRound.isLive) allRaw[group] = newGroupRaw;
+  localStorage.setItem("ie_chair_group_station_raw", JSON.stringify(allRaw));
+  localStorage.setItem(`ie_chair_flow_backup_${flowKey}`, JSON.stringify(payload));
+  if (viewRound.isLive) localStorage.setItem(`ie_chair_flow_backup_${group}`, JSON.stringify(payload));
+
+  if (!isOfflineDemoMode) {
+    await fetch(`${SUPABASE_URL}/rest/v1/station_flow?group_id=eq.${encodeURIComponent(flowKey)}`, { method: "DELETE", headers: getSbHeaders() });
+    if (flowKey !== group) {
+      await fetch(`${SUPABASE_URL}/rest/v1/station_flow?group_id=eq.${encodeURIComponent(group)}`, { method: "DELETE", headers: getSbHeaders() });
+    }
+    const combined = (flowKey !== group && viewRound.isLive) ? [...payload, ...basePayload] : payload;
+    await fetch(`${SUPABASE_URL}/rest/v1/station_flow`, {
+      method: "POST", headers: getSbHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(combined)
+    });
+    await resetGroupWipForNewRound(group, viewRound);
+  }
+
+  closeFlowModal();
+  toast("✓ 工站拓撲與備料設定已儲存");
+  loadAll(true);
+}
+
+// ==================== 12. 雲端輪詢與離線展示載入 ====================
+function loadOfflineDemoDataset() {
+  const grp = document.getElementById("groupSelect").value === "ALL" ? "G08" : document.getElementById("groupSelect").value;
+  const viewRound = getEffectiveViewRound();
+  const flowKey = getFlowKeyForRound(grp, viewRound);
+  const demoFlow = [
+    { group_id: flowKey, station_id: "ST01", station_name: "ST01", line_type: "MAIN", next_station_id: "ST05" },
+    { group_id: flowKey, station_id: "ST02", station_name: "ST02", line_type: "MAIN", next_station_id: "ST05" },
+    { group_id: flowKey, station_id: "ST03", station_name: "ST03", line_type: "MAIN", next_station_id: "ST06" },
+    { group_id: flowKey, station_id: "ST04", station_name: "ST04", line_type: "MAIN", next_station_id: "ST06" },
+    { group_id: flowKey, station_id: "ST05", station_name: "ST05", line_type: "MAIN", next_station_id: "ST07" },
+    { group_id: flowKey, station_id: "ST06", station_name: "ST06", line_type: "MAIN", next_station_id: "ST07" },
+    { group_id: flowKey, station_id: "ST07", station_name: "ST07", line_type: "MAIN", next_station_id: "ST08" },
+    { group_id: flowKey, station_id: "ST08", station_name: "ST08", line_type: "MAIN", next_station_id: null }
+  ];
+  window.cachedGroupFlows = window.cachedGroupFlows || {};
+  window.cachedGroupFlows[flowKey] = demoFlow;
+  window.cachedGroupFlows[grp] = demoFlow;
+  localStorage.setItem(`ie_chair_flow_backup_${flowKey}`, JSON.stringify(demoFlow));
+  localStorage.setItem(`ie_chair_flow_backup_${grp}`, JSON.stringify(demoFlow));
+
+  const baseMs = Date.now() - 180 * 1000;
+  const cts = { ST01: 22, ST02: 24, ST03: 21, ST04: 23, ST05: 38, ST06: 29, ST07: 25, ST08: 20 };
+  const evs = [];
+  let idx = 1;
+  for (let p = 1; p <= 3; p++) {
+    const pid = viewRound.mode === "OFFICIAL" ? `P0${p}` : `TEST${viewRound.round}-P0${p}`;
+    Object.entries(cts).forEach(([st, ct], sIdx) => {
+      const sMs = baseMs + (p - 1) * 42000 + sIdx * 3500;
+      const dur = Number((ct + (p % 2 === 0 ? 1.8 : -1.2)).toFixed(1));
+      const fMs = sMs + dur * 1000;
+      evs.push({
+        id: `demo-${idx++}`, group_id: grp, product_id: pid, station_id: st,
+        wip_before_start: ["ST01","ST02","ST03","ST04"].includes(st) ? 9999 : 1,
+        start_time: new Date(sMs).toISOString(),
+        finish_time: new Date(fMs).toISOString(),
+        duration_sec: dur, wip_after_finish: p, status: "COMPLETED"
+      });
+    });
+  }
+  currentEvents = evs;
+  showStats(currentEvents);
+  showTable(currentEvents);
+  renderFlowDiagram(grp, true);
+  ieUpdateWipDashboard(grp, viewRound);
+  document.getElementById("downloadBtn").disabled = false;
+  document.getElementById("downloadJsonBtn").disabled = false;
+  document.getElementById("status").textContent = `離線展示模式 (${currentEvents.length} 筆模擬事件)`;
+}
+
+async function loadAll(forceRender = false) {
+  if (isOfflineDemoMode) {
+    loadOfflineDemoDataset();
+    return;
+  }
+  const grpSelectEl = document.getElementById("groupSelect");
+  if (urlLockedGroup && grpSelectEl) grpSelectEl.value = urlLockedGroup;
+  const group = urlLockedGroup || (grpSelectEl ? grpSelectEl.value : "G08");
+
+  try {
+    let eventUrl = `${SUPABASE_URL}/rest/v1/event?select=*&order=start_time.asc`;
+    if (group !== "ALL") eventUrl += `&group_id=eq.${encodeURIComponent(group)}`;
+    const evRes = await fetch(eventUrl, { headers: getSbHeaders() });
+    if (!evRes.ok) throw new Error(`HTTP ${evRes.status}`);
+    const evJson = await evRes.json();
+    currentEvents = Array.isArray(evJson) ? evJson : [];
+    currentEvents.sort((a, b) => new Date(a.start_time || 0) - new Date(b.start_time || 0));
+
+    if (!isSwitchingModeOrRound && (Date.now() - lastLocalModeChangeAt) > 5000) {
+      const modeQuery = (group && group !== "ALL")
+        ? `${SUPABASE_URL}/rest/v1/station_wip?or=(and(group_id.eq.${encodeURIComponent(group)},station_id.eq.GROUP_MODE),station_id.eq.SYSTEM_MODE)`
+        : `${SUPABASE_URL}/rest/v1/station_wip?station_id=eq.SYSTEM_MODE`;
+      const modeRes = await fetch(modeQuery, { headers: getSbHeaders() });
+      const modeRows = await modeRes.json();
+      if (Array.isArray(modeRows) && modeRows.length > 0) {
+        const targetRow = (group && group !== "ALL")
+          ? (modeRows.find(r => r.group_id === group && r.station_id === "GROUP_MODE") || modeRows.find(r => r.station_id === "SYSTEM_MODE"))
+          : modeRows.find(r => r.station_id === "SYSTEM_MODE");
+        if (targetRow) {
+          const dm = decodeSystemModeInput(targetRow.input_wip);
+          currentSystemMode = dm.mode;
+          currentTestRound = dm.round;
+          const dc = decodeSystemCooldownOutput(targetRow.output_wip);
+          currentCooldownSec = dc.startCd;
+          currentFinishCooldownSec = dc.finishCd;
+          updateModeButtonsUI();
+        }
+      }
+    }
+
+    updateFlowViewRoundUI();
+    updateConnBadge(true, "雲端即時更新");
+
+    const sig = [
+      group, currentSystemMode, currentTestRound, currentTableFilter, currentTestRoundFilter,
+      isAdminLoggedIn ? 1 : 0,
+      currentEvents.map(r => `${r.id}:${r.status}:${r.duration_sec}:${r.finish_time}`).join("|"),
+      localStorage.getItem("ie_chair_group_station_raw") || ""
+    ].join("__");
+
+    if (forceRender === true || sig !== lastRenderedDataSignature) {
+      lastRenderedDataSignature = sig;
+      showStats(currentEvents);
+      showTable(currentEvents);
+    }
+
+    if (group !== "ALL") {
+      const viewRound = getEffectiveViewRound();
+      const roundParam = viewRound.mode === "OFFICIAL" ? "OFFICIAL" : String(viewRound.round || currentTestRound);
+      document.getElementById("flowCard").style.display = "block";
+      document.getElementById("flowGroupTitleBadge").textContent = `【${group}】`;
+      document.getElementById("topGotoQrcodeBtn").href = `qrcode.html?group=${encodeURIComponent(group)}&round=${encodeURIComponent(roundParam)}${urlLockedGroup ? "&lock=1" : ""}`;
+      document.getElementById("topGotoQrcodeBtn").textContent = `🖨️ 【${group}】QR Code ❯`;
+      document.getElementById("ieWipDashboard").style.display = "block";
+      await renderFlowDiagram(group, forceRender === true);
+      await ieUpdateWipDashboard(group, viewRound);
+    } else {
+      document.getElementById("flowCard").style.display = "none";
+      document.getElementById("ieWipDashboard").style.display = "none";
+    }
+
+    document.getElementById("downloadBtn").disabled = currentEvents.length === 0;
+    document.getElementById("downloadJsonBtn").disabled = currentEvents.length === 0;
+    document.getElementById("status").textContent = `最後更新：${new Date().toLocaleTimeString()} (${currentEvents.length} 筆)`;
+  } catch (err) {
+    updateConnBadge(false, "連線異常 / 可切換離線");
+    document.getElementById("status").textContent = "雲端同步失敗：" + err.message;
+  }
+}
+
+function openGroupConfigModal() {
+  const cfg = window.IE_SYSTEM_CONFIG || buildGroupConfigObj(50, 23, 25);
+  document.getElementById("cfgMaxGroupInput").value = cfg.maxGroupNumber;
+  document.getElementById("cfgTaStartInput").value = cfg.taStart;
+  document.getElementById("cfgTaEndInput").value = cfg.taEnd;
+  document.getElementById("groupConfigModal").style.display = "block";
+}
+function closeGroupConfigModal() { document.getElementById("groupConfigModal").style.display = "none"; }
+async function saveGroupConfigToCloud() {
+  const maxN = Math.min(99, Math.max(1, parseInt(document.getElementById("cfgMaxGroupInput").value, 10) || 50));
+  const taS = Math.min(maxN, Math.max(1, parseInt(document.getElementById("cfgTaStartInput").value, 10) || 23));
+  const taE = Math.min(maxN, Math.max(taS, parseInt(document.getElementById("cfgTaEndInput").value, 10) || 25));
+  window.IE_SYSTEM_CONFIG = buildGroupConfigObj(maxN, taS, taE);
+  localStorage.setItem("ie_chair_cloud_group_cfg", JSON.stringify(window.IE_SYSTEM_CONFIG));
+  ALL_GROUP_IDS = window.getAllGroupIds();
+  window.populateGroupSelect(document.getElementById("groupSelect"), { defaultValue: "G08" });
+  await upsertCloudWipRecord("SYSTEM", "GROUP_CONFIG", maxN, taS * 100 + taE, false);
+  closeGroupConfigModal();
+  toast("☁️ 組別設定已同步雲端");
+}
+
+// ==================== 13. 離散事件模擬（DES）數位孿生工廠引擎（還原 2_4.txt 並補齊繪圖） ====================
+function mkRng(seed) {
+  let a = seed >>> 0 || 1;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function gauss(r) {
+  let u = 0, v = 0;
+  while (u === 0) u = r();
+  v = r();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function gamma(r, k) {
+  if (k < 1) return gamma(r, k + 1) * Math.pow(r(), 1 / k);
+  const d = k - 1 / 3, c = 1 / Math.sqrt(9 * d);
+  for (;;) {
+    let x, v;
+    do { x = gauss(r); v = 1 + c * x; } while (v <= 0);
+    v = v * v * v;
+    const u = r();
+    if (u < 1 - 0.0331 * x * x * x * x) return d * v;
+    if (Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+  }
+}
+function sampleT(r, m, cv) {
+  if (!(cv > 0)) return m;
+  const k = 1 / (cv * cv);
+  return m * gamma(r, k) / k;
+}
+function learnF(st, n) {
+  if (!st.newbie) return 1;
+  const b = Math.log2(Math.min(1, Math.max(0.5, st.lr || 1)));
+  return Math.max(1, (st.f0 || 1) * Math.pow(n, b));
+}
+
+function simulate(cfg) {
+  const S = cfg.stations, E = cfg.edges, n = S.length, r = mkRng(cfg.seed || 1);
+  const H = cfg.horizon > 0 ? cfg.horizon : Infinity;
+  const N = cfg.N > 0 ? cfg.N : Infinity;
+  const ins = S.map(() => []), out = S.map(() => null);
+  const ed = E.map((e, i) => ({
+    ...e, i, q: [],
+    cap: Math.max(e.cap | 0, e.init | 0),
+    area: 0, max: 0, last: 0, blk: []
+  }));
+  ed.forEach(e => { ins[e.to].push(e); out[e.from] = e; });
+  const srcs = S.map((_, i) => i).filter(i => !ins[i].length);
+
+  function topo() {
+    const deg = S.map((_, i) => ins[i].length);
+    const q = S.map((_, i) => i).filter(i => !deg[i]);
+    const o = [];
+    while (q.length) {
+      const i = q.shift();
+      o.push(i);
+      const e = out[i];
+      if (e && --deg[e.to] === 0) q.push(e.to);
+    }
+    return o;
+  }
+
+  const w = new Array(n).fill(0);
+  srcs.forEach(i => w[i] = 1 / Math.max(1, srcs.length));
+  const order = topo();
+  order.forEach(i => {
+    if (ins[i].length) w[i] = ins[i].reduce((a, e) => a + w[e.from], 0);
+  });
+
+  const st = S.map(s => ({
+    srv: Array.from({ length: Math.max(1, s.servers | 0) }, (_, k) => ({ k, s: "idle", since: 0, seg: 0, it: null })),
+    busy: 0, blk: 0, done: 0, rel: 0
+  }));
+
+  let t = 0, wip = 0, wipA = 0, lastT = 0, good = 0, exitW = 0, ftSum = 0, lastExit = 0;
+  const heap = [];
+  const push = x => {
+    heap.push(x);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heap[p].t <= heap[i].t) break;
+      [heap[p], heap[i]] = [heap[i], heap[p]];
+      i = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0], x = heap.pop();
+    if (heap.length) {
+      heap[0] = x;
+      let i = 0;
+      for (;;) {
+        let l = 2 * i + 1, rr = l + 1, m = i;
+        if (l < heap.length && heap[l].t < heap[m].t) m = l;
+        if (rr < heap.length && heap[rr].t < heap[m].t) m = rr;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]];
+        i = m;
+      }
+    }
+    return top;
+  };
+
+  const rec = cfg.record ? [] : null;
+  const svc = cfg.record ? [] : null;
+  const mv = cfg.record ? [] : null;
+
+  function adv(nt) {
+    wipA += wip * (nt - lastT);
+    lastT = nt;
+    t = nt;
+  }
+  function lvl(e, d) {
+    e.area += e.q.length * (t - e.last);
+    e.last = t;
+    if (d === -1) return e.q.shift();
+    if (d && typeof d === "object") {
+      e.q.push(d);
+      if (mv) mv.push({ t, e: e.i });
+    }
+    if (e.q.length > e.max) e.max = e.q.length;
+  }
+
+  ed.forEach(e => {
+    for (let k = 0; k < (e.init | 0); k++) {
+      e.q.push({ w: w[e.from], ws: 0 });
+      wip += w[e.from];
+    }
+    e.max = e.q.length;
+  });
+
+  function snap() {
+    if (!rec) return;
+    rec.push({
+      t,
+      s: st.map(x => {
+        let b = 0, k = 0;
+        x.srv.forEach(v => { if (v.s === "busy") b++; else if (v.s === "blocked") k++; });
+        return [b, k];
+      }),
+      q: ed.map(e => e.q.length),
+      g: good,
+      w: wip
+    });
+  }
+
+  function tryStart(i) {
+    const s = S[i], x = st[i];
+    for (const v of x.srv) {
+      if (v.s !== "idle") continue;
+      if (t >= H) return;
+      let it;
+      if (!ins[i].length) {
+        if (x.rel >= N) return;
+        x.rel++;
+        it = { w: w[i], ws: w[i] * t };
+        wip += w[i];
+      } else {
+        if (ins[i].some(e => !e.q.length && !e.blk.length)) return;
+        it = { w: 0, ws: 0 };
+        const up = [];
+        for (const e of ins[i]) {
+          let p;
+          if (e.q.length) {
+            p = lvl(e, -1);
+            up.push(e);
+          } else {
+            const u = e.blk.shift();
+            p = u.it;
+            if (mv) mv.push({ t, e: e.i, direct: 1 });
+            u.it = null;
+            st[e.from].blk += t - u.since;
+            u.s = "idle";
+            up.push(e.from);
+          }
+          it.w += p.w;
+          it.ws += p.ws;
+        }
+        x.done++;
+        v.s = "busy";
+        v.since = t;
+        v.seg = t;
+        v.it = it;
+        push({ t: t + sampleT(r, s.ct, s.cv) * learnF(s, x.done), i, v });
+        up.forEach(u => typeof u === "number" ? tryStart(u) : unblock(u));
+        continue;
+      }
+      x.done++;
+      v.s = "busy";
+      v.since = t;
+      v.seg = t;
+      v.it = it;
+      push({ t: t + sampleT(r, s.ct, s.cv) * learnF(s, x.done), i, v });
+    }
+  }
+
+  function unblock(e) {
+    while (e.blk.length && e.q.length < e.cap) {
+      const v = e.blk.shift();
+      lvl(e, v.it);
+      v.it = null;
+      st[e.from].blk += t - v.since;
+      v.s = "idle";
+      tryStart(e.from);
+    }
+  }
+
+  function finish(i, v) {
+    const x = st[i];
+    if (svc) svc.push({ i, k: v.k, t0: v.seg, t1: t });
+    x.busy += t - v.since;
+    const it = v.it, e = out[i];
+    if (!e) {
+      wip -= it.w;
+      exitW += it.w;
+      ftSum += it.w * t - it.ws;
+      lastExit = t;
+      good++;
+      if (mv) mv.push({ t, out: 1, i });
+      v.it = null;
+      v.s = "idle";
+      tryStart(i);
+      return;
+    }
+    if (e.q.length < e.cap) {
+      lvl(e, it);
+      v.it = null;
+      v.s = "idle";
+      tryStart(e.to);
+      tryStart(i);
+    } else {
+      v.s = "blocked";
+      v.since = t;
+      e.blk.push(v);
+      if (e.cap === 0) tryStart(e.to);
+    }
+  }
+
+  order.forEach(i => tryStart(i));
+  snap();
+  let evs = 0;
+  while (heap.length) {
+    const ev = pop();
+    if (ev.t > H) break;
+    adv(ev.t);
+    finish(ev.i, ev.v);
+    evs++;
+    if (rec && (!rec.length || rec[rec.length - 1].t !== t || rec.length < 200000)) snap();
+    if (evs > 2e6) break;
+  }
+
+  const T = H < Infinity ? H : Math.max(1, t);
+  adv(Math.max(t, T));
+  st.forEach(x => x.srv.forEach(v => {
+    if (v.s === "busy") x.busy += T - v.since;
+    else if (v.s === "blocked") x.blk += T - v.since;
+  }));
+  ed.forEach(e => lvl(e, 0));
+
+  return {
+    T, good, out: good,
+    wipAvg: wipA / T,
+    ft: exitW ? ftSum / exitW : 0,
+    th: exitW / T,
+    lastExit,
+    stations: S.map((s, i) => {
+      const x = st[i], c = x.srv.length * T;
+      return {
+        name: s.name,
+        busy: x.busy / c,
+        blocked: x.blk / c,
+        starved: Math.max(0, 1 - (x.busy + x.blk) / c),
+        done: x.done
+      };
+    }),
+    edges: ed.map(e => ({ from: e.from, to: e.to, avg: e.area / T, max: e.max, end: e.q.length })),
+    rec, svc, mv
+  };
+}
+
+function replicate(cfg, R) {
+  const keys = ["T", "good", "out", "wipAvg", "ft", "th", "lastExit"];
+  const acc = {}, sq = {};
+  keys.forEach(k => { acc[k] = 0; sq[k] = 0; });
+  let st = null, ed = null;
+
+  for (let k = 0; k < R; k++) {
+    const x = simulate({ ...cfg, seed: (cfg.seed || 1) * 7919 + k * 104729, record: false });
+    keys.forEach(q => { acc[q] += x[q]; sq[q] += x[q] * x[q]; });
+    if (!st) {
+      st = x.stations.map(s => ({ ...s }));
+      ed = x.edges.map(e => ({ ...e }));
+    } else {
+      x.stations.forEach((s, i) => ["busy", "blocked", "starved", "done"].forEach(q => st[i][q] += s[q]));
+      x.edges.forEach((e, i) => { ed[i].avg += e.avg; ed[i].max = Math.max(ed[i].max, e.max); });
+    }
+  }
+
+  const m = {}, ci = {};
+  keys.forEach(q => {
+    m[q] = acc[q] / R;
+    const v = Math.max(0, sq[q] / R - m[q] * m[q]) * R / Math.max(1, R - 1);
+    ci[q] = 1.96 * Math.sqrt(v / R);
+  });
+  st.forEach(s => ["busy", "blocked", "starved", "done"].forEach(q => s[q] /= R));
+  ed.forEach(e => e.avg /= R);
+  return { ...m, ci, stations: st, edges: ed, R };
+}
+
+// 數位孿生狀態與 Canvas 繪圖
+let dtModel = null;
+let dtLast = null;
+let dtRep = null;
+let dtPos = [];
+let dtHitBoxes = [];
+let dtSV = {};
+let dtBnI = 0;
+let dtPlaying = true;
+let dtSimTime = 0;
+let dtAnimRaf = null;
+let dtLastFrameMs = 0;
+
+const mmss = s => {
+  s = Math.max(0, Math.round(s));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+const pct = x => (x * 100).toFixed(0) + "%";
+
+function loadDtPreset(cnt) {
+  if (cnt === 9) {
+    const cts = [51.7, 45.5, 47.3, 50.7, 59.7, 64.0, 40.0, 54.4, 40.7];
+    dtModel = {
+      label: "9 站（改良前串聯）",
+      N: 20, H: 0, R: 30, seed: 1,
+      stations: cts.map((ct, i) => ({ name: `ST0${i + 1}`, ct, cv: 0.25, servers: 1, newbie: false, f0: 1.5, lr: 0.85 })),
+      edges: Array.from({ length: 8 }, (_, i) => ({ from: i, to: i + 1, cap: 3, init: 0 }))
+    };
+  } else {
+    const names = ["ST01 椅腳1", "ST02 椅腳2", "ST03 椅腳3", "ST04 椅腳4", "ST05 椅架合併", "ST06 裝椅桿", "ST07 品檢包裝"];
+    const cts = [42, 42, 42, 42, 36, 38, 34];
+    dtModel = {
+      label: "7 站（改良後並聯匯流）",
+      N: 20, H: 0, R: 30, seed: 1,
+      stations: names.map((name, i) => ({ name, ct: cts[i], cv: 0.22, servers: 1, newbie: false, f0: 1.5, lr: 0.85 })),
+      edges: [
+        { from: 0, to: 4, cap: 3, init: 0 },
+        { from: 1, to: 4, cap: 3, init: 0 },
+        { from: 2, to: 4, cap: 3, init: 0 },
+        { from: 3, to: 4, cap: 3, init: 0 },
+        { from: 4, to: 5, cap: 3, init: 0 },
+        { from: 5, to: 6, cap: 3, init: 0 }
+      ]
+    };
+  }
+  renderDtTables();
+  runDigitalTwin();
+}
+
+function syncLiveToTwin(switchTab = false) {
+  const grp = document.getElementById("groupSelect").value;
+  if (grp === "ALL") return alert("請先選擇單一組別");
+  const viewRound = getEffectiveViewRound();
+  const flowKey = getFlowKeyForRound(grp, viewRound);
+  const flows = (window.cachedGroupFlows && (window.cachedGroupFlows[flowKey] || window.cachedGroupFlows[grp])) || [];
+  const stats = window.latestStationStats || {};
+
+  const stSet = new Set();
+  flows.forEach(f => {
+    if (f.line_type !== "REWORK") {
+      if (f.station_id) stSet.add(f.station_id.trim());
+      if (f.next_station_id) stSet.add(f.next_station_id.trim());
+    }
+  });
+  if (stSet.size === 0) Object.keys(stats).forEach(s => stSet.add(s));
+  const stIds = [...stSet].sort((a, b) => a.localeCompare(b));
+  if (stIds.length === 0) {
+    alert("目前尚無實測數據與拓撲，將載入預設 7 站數位孿生模型。");
+    if (switchTab) switchMainView("twin");
+    loadDtPreset(7);
+    return;
+  }
+
+  const stations = stIds.map(stId => {
+    const s = stats[stId];
+    return {
+      name: stId,
+      ct: s && s.avgCycle > 0 ? Number(s.avgCycle.toFixed(1)) : 35,
+      cv: s && s.cv > 0 ? Number(s.cv.toFixed(2)) : 0.25,
+      servers: 1,
+      newbie: false,
+      f0: 1.5,
+      lr: 0.85
+    };
+  });
+
+  const edges = [];
+  if (flows.length > 0) {
+    flows.forEach(f => {
+      if (f.line_type === "REWORK" || !f.station_id || !f.next_station_id) return;
+      const from = stIds.indexOf(f.station_id.trim());
+      const to = stIds.indexOf(f.next_station_id.trim());
+      if (from >= 0 && to >= 0 && from !== to && !edges.some(e => e.from === from && e.to === to)) {
+        const rawCfg = getStationRaw(grp, f.next_station_id.trim(), viewRound);
+        edges.push({
+          from, to,
+          cap: rawCfg.maxWip > 0 ? rawCfg.maxWip : 4,
+          init: rawCfg.subInit > 0 ? rawCfg.subInit : 0
+        });
+      }
+    });
+  } else {
+    for (let i = 0; i < stIds.length - 1; i++) {
+      edges.push({ from: i, to: i + 1, cap: 4, init: 0 });
+    }
+  }
+
+  dtModel = {
+    label: `${grp} 實測同步模型 (${stIds.length} 站)`,
+    N: 20, H: 0, R: 30, seed: 1,
+    stations, edges
+  };
+  if (switchTab) switchMainView("twin");
+  renderDtTables();
+  runDigitalTwin();
+  toast(`✓ 已將 ${grp} 實測 CT/CV 帶入數位孿生`);
+}
+
+function renderDtTables() {
+  if (!dtModel) return;
+  document.getElementById("dtSrcBadge").textContent = "目前：" + dtModel.label;
+  document.getElementById("dtN").value = dtModel.N;
+  document.getElementById("dtH").value = dtModel.H;
+  document.getElementById("dtR").value = dtModel.R;
+  document.getElementById("dtSeed").value = dtModel.seed;
+
+  const stBody = document.querySelector("#dtStationTable tbody");
+  stBody.innerHTML = dtModel.stations.map((s, i) => `
+    <tr>
+      <td><input type="text" value="${s.name}" style="width:115px;" onchange="dtModel.stations[${i}].name=this.value; runDigitalTwin()"></td>
+      <td><input type="number" step="0.5" min="0.5" value="${s.ct}" style="width:68px;" onchange="dtModel.stations[${i}].ct=Math.max(0.5,+this.value||1); runDigitalTwin()"></td>
+      <td><input type="number" step="0.05" min="0" max="2" value="${s.cv}" style="width:62px;" onchange="dtModel.stations[${i}].cv=Math.max(0,+this.value||0); runDigitalTwin()"></td>
+      <td><input type="number" min="1" max="9" value="${s.servers}" style="width:52px;" onchange="dtModel.stations[${i}].servers=Math.max(1,Math.round(+this.value||1)); runDigitalTwin()"></td>
+      <td><input type="checkbox" ${s.newbie ? "checked" : ""} onchange="dtModel.stations[${i}].newbie=this.checked; runDigitalTwin()"></td>
+      <td><input type="number" step="0.1" min="1" max="5" value="${s.f0}" style="width:56px;" onchange="dtModel.stations[${i}].f0=Math.max(1,+this.value||1); runDigitalTwin()"></td>
+      <td><input type="number" step="0.05" min="0.5" max="1" value="${s.lr}" style="width:60px;" onchange="dtModel.stations[${i}].lr=Math.min(1,Math.max(0.5,+this.value||0.85)); runDigitalTwin()"></td>
+    </tr>
+  `).join("");
+
+  const edBody = document.querySelector("#dtEdgeTable tbody");
+  edBody.innerHTML = dtModel.edges.map((e, i) => `
+    <tr>
+      <td><b>${dtModel.stations[e.from].name}</b> → <b>${dtModel.stations[e.to].name}</b></td>
+      <td><input type="number" min="0" max="999" value="${e.cap}" style="width:68px;" onchange="dtModel.edges[${i}].cap=Math.max(0,Math.round(+this.value||0)); runDigitalTwin()"></td>
+      <td><input type="number" min="0" max="99" value="${e.init}" style="width:68px;" onchange="dtModel.edges[${i}].init=Math.max(0,Math.round(+this.value||0)); runDigitalTwin()"></td>
+    </tr>
+  `).join("");
+
+  const swSel = document.getElementById("dtSweepEdgeSelect");
+  swSel.innerHTML = dtModel.edges.map((e, i) => `<option value="${i}">${dtModel.stations[e.from].name} → ${dtModel.stations[e.to].name}</option>`).join("");
+}
+
+function runDigitalTwin() {
+  if (!dtModel) return;
+  dtModel.N = Math.max(0, parseInt(document.getElementById("dtN").value, 10) || 0);
+  dtModel.H = Math.max(0, parseFloat(document.getElementById("dtH").value) || 0);
+  dtModel.R = Math.min(500, Math.max(1, parseInt(document.getElementById("dtR").value, 10) || 30));
+  dtModel.seed = Math.max(1, parseInt(document.getElementById("dtSeed").value, 10) || 1);
+  if (!dtModel.N && !dtModel.H) {
+    dtModel.N = 20;
+    document.getElementById("dtN").value = 20;
+  }
+
+  const cfg = {
+    stations: dtModel.stations,
+    edges: dtModel.edges,
+    horizon: dtModel.H * 60,
+    N: dtModel.N,
+    seed: dtModel.seed
+  };
+  dtLast = simulate({ ...cfg, record: true });
+  dtRep = replicate(cfg, dtModel.R);
+
+  const s = dtRep.stations;
+  dtBnI = s.reduce((b, cur, i, arr) => cur.busy > arr[b].busy ? i : b, 0);
+  const wipIn = i => dtRep.edges.filter(e => e.to === i).reduce((a, e) => ({ avg: a.avg + e.avg, max: Math.max(a.max, e.max) }), { avg: 0, max: 0 });
+  const bw = wipIn(dtBnI);
+
+  document.getElementById("dtVerdict").innerHTML = `
+    <div style="background:rgba(239,68,68,0.16); border:1px solid #f87171; color:#fca5a5; padding:10px 14px; border-radius:10px; font-size:13.5px; font-weight:600;">
+      🚨 數位孿生瓶頸預測：<b>${dtModel.stations[dtBnI].name}</b>（忙碌率 ${pct(s[dtBnI].busy)}），瓶頸前平均堆積 ${bw.avg.toFixed(1)} 件（最高 ${bw.max} 件），全線平均 WIP 為 ${dtRep.wipAvg.toFixed(2)} 套。
+    </div>
+  `;
+
+  document.getElementById("dtKpis").innerHTML = `
+    <div class="dt-kpi good"><b>${dtRep.good.toFixed(1)} 套</b><span>平均完成產出</span></div>
+    <div class="dt-kpi"><b>${(dtRep.th * 3600).toFixed(1)} 套/時</b><span>平均產出率 TH</span></div>
+    <div class="dt-kpi"><b>${dtRep.wipAvg.toFixed(2)} 套</b><span>平均在製品 WIP</span></div>
+    <div class="dt-kpi"><b>${mmss(dtRep.ft)}</b><span>平均流程時間 FT</span></div>
+    <div class="dt-kpi ${Math.abs(dtRep.th * dtRep.ft - dtRep.wipAvg) < 0.1 ? "good" : "bad"}"><b>${(dtRep.th * dtRep.ft).toFixed(2)}</b><span>Little's Law (TH×FT)</span></div>
+  `;
+
+  const resBody = document.querySelector("#dtResultTable tbody");
+  resBody.innerHTML = s.map((x, i) => {
+    const w = wipIn(i);
+    return `
+      <tr style="${i === dtBnI ? "background:#fef2f2;" : ""}">
+        <td><b>${dtModel.stations[i].name}</b>${i === dtBnI ? ' <span style="background:#dc2626;color:#fff;font-size:11px;padding:1px 5px;border-radius:4px;">瓶頸</span>' : ""}</td>
+        <td>
+          <div class="sb" title="作業 ${pct(x.busy)} / 阻塞 ${pct(x.blocked)} / 飢餓 ${pct(x.starved)}">
+            <i style="width:${x.busy * 100}%;background:#10b981;"></i>
+            <i style="width:${x.blocked * 100}%;background:#ef4444;"></i>
+            <i style="width:${x.starved * 100}%;background:#f59e0b;"></i>
+          </div>
+        </td>
+        <td>${pct(x.busy)}</td>
+        <td style="${x.blocked > 0.1 ? "color:#dc2626;font-weight:bold;" : ""}">${pct(x.blocked)}</td>
+        <td style="${x.starved > 0.1 ? "color:#b45309;font-weight:bold;" : ""}">${pct(x.starved)}</td>
+        <td>${w.avg.toFixed(1)}</td>
+        <td>${w.max}</td>
+      </tr>
+    `;
+  }).join("");
+
+  dtLayout();
+  dtSimTime = 0;
+  dtPlaying = true;
+  document.getElementById("dtPlayBtn").textContent = "⏸ 暫停";
+  dtStartAnim();
+}
+
+function dtLayout() {
+  if (!dtModel || !dtLast) return;
+  const S = dtModel.stations;
+  const d = S.map(() => 0);
+  for (let k = 0; k < S.length; k++) {
+    dtModel.edges.forEach(e => { d[e.to] = Math.max(d[e.to], d[e.from] + 1); });
+  }
+  const cols = Math.max(...d) + 1;
+  const byc = Array.from({ length: cols }, () => []);
+  d.forEach((c, i) => byc[c].push(i));
+  const rows = Math.max(...byc.map(c => c.length));
+
+  const fac = document.getElementById("fac");
+  fac.style.height = Math.max(320, rows * 145 + 80) + "px";
+  fac.style.minWidth = Math.max(660, cols * 180 + 140) + "px";
+  dtPos = S.map((_, i) => ({ c: d[i], r: byc[d[i]].indexOf(i), n: byc[d[i]].length, cols, rows }));
+  dtSV = {};
+  (dtLast.svc || []).forEach(s => (dtSV[s.i * 100 + s.k] ??= []).push(s));
+}
+
+function bs(a, t, key = "t") {
+  let lo = 0, hi = a.length - 1, r = -1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (a[m][key] <= t) { r = m; lo = m + 1; }
+    else hi = m - 1;
+  }
+  return r;
+}
+
+function snapAt(t) {
+  const R = dtLast.rec;
+  return R[Math.max(0, bs(R, t))];
+}
+
+// 補齊 2_4.txt 截斷之 Canvas 繪圖函式 drawAt(t)，完整支援狀態燈、作業員進度條、阻塞/飢餓徽章與點擊工站 Tooltip
+function drawAt(t) {
+  const cv = document.getElementById("cv");
+  if (!cv || !dtModel || !dtLast || !dtPos.length) return;
+  const W = cv.clientWidth, H = cv.clientHeight, dp = devicePixelRatio || 1;
+  cv.width = W * dp;
+  cv.height = H * dp;
+  const g = cv.getContext("2d");
+  g.scale(dp, dp);
+
+  const sn = snapAt(t);
+  const PRI = "#2dd4bf", BAD = "#f87171", WARN = "#fbbf24", INK = "#f1f5f9", MUT = "#94a3b8", WOOD = "#c08a4a";
+
+  // 工廠網格地板
+  g.fillStyle = "#090d16";
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = "#141d2f";
+  g.lineWidth = 1;
+  for (let x = 0; x < W; x += 28) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y < H; y += 28) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+
+  const L = 74, Rm = 100, cols = dtPos[0].cols, cw = (W - L - Rm) / cols;
+  const bw = Math.min(138, cw * 0.72), bh = 108;
+  const X = i => L + dtPos[i].c * cw + cw / 2;
+  const Y = i => 26 + (H - 52) * (dtPos[i].r + 0.5) / dtPos[i].n;
+
+  const drawBox = (x, y, s, col) => {
+    g.fillStyle = col;
+    g.fillRect(x - s / 2, y - s / 2, s, s);
+    g.strokeStyle = "rgba(0,0,0,0.45)";
+    g.strokeRect(x - s / 2 + 0.5, y - s / 2 + 0.5, s - 1, s - 1);
+  };
+
+  const drawBelt = (x1, y1, x2, y2, active) => {
+    g.lineCap = "round";
+    g.strokeStyle = "#1e293b";
+    g.lineWidth = 12;
+    g.beginPath();
+    g.moveTo(x1, y1);
+    g.bezierCurveTo((x1 + x2) / 2, y1, (x1 + x2) / 2, y2, x2, y2);
+    g.stroke();
+
+    g.strokeStyle = active ? "#38bdf8" : "#334155";
+    g.lineWidth = 3;
+    g.setLineDash([6, 8]);
+    g.lineDashOffset = active ? -(t * 14 % 14) : 0;
+    g.stroke();
+    g.setLineDash([]);
+  };
+
+  const bez = (x1, y1, x2, y2, u) => {
+    const mx = (x1 + x2) / 2, a = 1 - u;
+    return [
+      a * a * a * x1 + 3 * a * a * u * mx + 3 * a * u * u * mx + u * u * u * x2,
+      a * a * a * y1 + 3 * a * a * u * y1 + 3 * a * u * u * y2 + u * u * u * y2
+    ];
+  };
+
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+
+  // 原料投入區
+  const srcs = dtModel.stations.map((_, i) => i).filter(i => !dtModel.edges.some(e => e.to === i));
+  srcs.forEach(i => {
+    const y = Y(i);
+    drawBelt(46, y, X(i) - bw / 2, y, sn.s[i][0] > 0);
+    g.fillStyle = "#1e293b";
+    g.fillRect(8, y - 16, 36, 32);
+    for (let a = 0; a < 4; a++) drawBox(18 + (a % 2) * 14, y - 7 + Math.floor(a / 2) * 14, 10, "#94a3b8");
+  });
+
+  // 緩衝區托盤與輸送帶
+  dtModel.edges.forEach((e, j) => {
+    const x1 = X(e.from) + bw / 2, y1 = Y(e.from), x2 = X(e.to) - bw / 2, y2 = Y(e.to);
+    const q = sn.q[j];
+    const isFull = e.cap > 0 && q >= e.cap;
+    drawBelt(x1, y1, x2, y2, sn.s[e.to][0] > 0);
+
+    const [mx, my] = bez(x1, y1, x2, y2, 0.5);
+    g.fillStyle = isFull ? "rgba(127,29,29,0.9)" : "rgba(15,23,42,0.92)";
+    g.strokeStyle = isFull ? BAD : "#334155";
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.roundRect(mx - 32, my - 26, 64, 46, 6);
+    g.fill();
+    g.stroke();
+
+    const showBoxes = Math.min(q, 12);
+    for (let a = 0; a < showBoxes; a++) {
+      drawBox(mx - 20 + (a % 4) * 13, my - 2 - Math.floor(a / 4) * 11, 9, WOOD);
+    }
+    g.font = "700 11px system-ui,sans-serif";
+    g.fillStyle = isFull ? "#fecaca" : INK;
+    g.fillText(`${q}/${e.cap === 999999 ? "∞" : e.cap}`, mx, my + 12);
+  });
+
+  // 成品出口區
+  const sinks = dtModel.stations.map((_, i) => i).filter(i => !dtModel.edges.some(e => e.from === i));
+  sinks.forEach(i => {
+    const y = Y(i);
+    drawBelt(X(i) + bw / 2, y, W - 54, y, sn.s[i][0] > 0);
+    g.fillStyle = "#064e3b";
+    g.strokeStyle = "#10b981";
+    g.beginPath();
+    g.roundRect(W - 56, y - 22, 46, 44, 8);
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#a7f3d0";
+    g.font = "700 11px system-ui,sans-serif";
+    g.fillText("成品", W - 33, y - 8);
+    g.fillStyle = "#fff";
+    g.font = "800 14px monospace";
+    g.fillText(`${sn.g}`, W - 33, y + 9);
+  });
+
+  // 繪製各工站卡片、狀態燈、作業員進度條與徽章
+  dtHitBoxes = [];
+  const done = t >= dtLast.T - 1e-9;
+
+  dtModel.stations.forEach((s, i) => {
+    const [b, k] = sn.s[i];
+    const sv = Math.max(1, s.servers | 0);
+    const cx = X(i), cy = Y(i), x = cx - bw / 2, y = cy - bh / 2;
+    const isBlocked = k > 0;
+    const isBusy = b > 0;
+    const isStarved = !isBusy && !isBlocked && !done;
+    const col = isBlocked ? BAD : (isBusy ? PRI : (done ? "#475569" : WARN));
+
+    dtHitBoxes.push({ i, x, y, w: bw, h: bh, b, k, isBlocked, isBusy, isStarved });
+
+    if (i === dtBnI) {
+      g.shadowColor = BAD;
+      g.shadowBlur = 14;
+    }
+    g.fillStyle = "#111827";
+    g.strokeStyle = col;
+    g.lineWidth = i === dtBnI ? 2.5 : 2;
+    g.beginPath();
+    g.roundRect(x, y, bw, bh, 12);
+    g.fill();
+    g.stroke();
+    g.shadowBlur = 0;
+
+    // 頂部狀態燈條
+    g.fillStyle = col;
+    g.beginPath();
+    g.roundRect(x, y, bw, 7, [12, 12, 0, 0]);
+    g.fill();
+
+    // 工站標題
+    g.fillStyle = INK;
+    g.font = "700 12px system-ui,sans-serif";
+    const title = s.name.length > 11 ? s.name.slice(0, 11) + "…" : s.name;
+    g.fillText(title, cx, y + 18);
+
+    // 狀態徽章（瓶頸 / 阻塞 / 飢餓 / 運轉）
+    let badgeText = isBlocked ? "🛑 阻塞" : (isBusy ? "⚡ 作業中" : (done ? "✓ 完工" : "⏳ 飢餓"));
+    let badgeBg = isBlocked ? "#991b1b" : (isBusy ? "#0f766e" : (done ? "#334155" : "#854d0e"));
+    if (i === dtBnI) {
+      badgeText = "🚨 瓶頸站";
+      badgeBg = "#dc2626";
+    }
+    g.fillStyle = badgeBg;
+    g.beginPath();
+    g.roundRect(cx - 34, y + 27, 68, 16, 8);
+    g.fill();
+    g.fillStyle = "#fff";
+    g.font = "700 10px system-ui,sans-serif";
+    g.fillText(badgeText, cx, y + 35);
+
+    // 作業員圖示與單件加工進度條
+    const show = Math.min(sv, 3);
+    const sp = (bw - 20) / show;
+    for (let w = 0; w < show; w++) {
+      const wx = x + 10 + sp * (w + 0.5);
+      const seg = dtSV[i * 100 + w] || [];
+      const ix = bs(seg, t, "t0");
+      const cur = ix >= 0 && t < seg[ix].t1 ? seg[ix] : null;
+      const wBlocked = !cur && k > 0 && w >= b;
+      const opColor = cur ? PRI : (wBlocked ? BAD : WARN);
+
+      // 作業員頭像與身體
+      g.fillStyle = opColor;
+      g.beginPath();
+      g.arc(wx, cy + 4, 6, 0, Math.PI * 2);
+      g.fill();
+      g.beginPath();
+      g.roundRect(wx - 8, cy + 12, 16, 14, 4);
+      g.fill();
+
+      // 加工進度條
+      const barW = Math.max(24, sp - 8);
+      const prog = cur ? Math.min(1, Math.max(0, (t - cur.t0) / Math.max(0.1, cur.t1 - cur.t0))) : (wBlocked ? 1 : 0);
+      g.fillStyle = "#1e293b";
+      g.fillRect(wx - barW / 2, cy + 31, barW, 6);
+      g.fillStyle = cur ? "#38bdf8" : (wBlocked ? BAD : "transparent");
+      g.fillRect(wx - barW / 2, cy + 31, barW * prog, 6);
+    }
+
+    // 底部 CT 資訊
+    g.fillStyle = MUT;
+    g.font = "11px monospace";
+    g.fillText(`CT:${s.ct}s | 人:${sv}`, cx, y + bh - 9);
+  });
+
+  document.getElementById("dtClock").textContent = `${mmss(t)} / ${mmss(dtLast.T)} ｜ 已完成良品：${sn.g} 套 ｜ 當前 WIP：${sn.w.toFixed(1)} 套`;
+  document.getElementById("tl").value = Math.round((t / Math.max(0.1, dtLast.T)) * 1000);
+}
+
+// 點擊畫布上的工站顯示即時明細 Tooltip
+document.getElementById("cv").addEventListener("click", e => {
+  const cv = document.getElementById("cv");
+  const tip = document.getElementById("facTooltip");
+  const rect = cv.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+  const hit = dtHitBoxes.find(box => px >= box.x && px <= box.x + box.w && py >= box.y && py <= box.y + box.h);
+  if (!hit) {
+    tip.style.display = "none";
+    return;
+  }
+  const stCfg = dtModel.stations[hit.i];
+  const repSt = dtRep.stations[hit.i];
+  const stateLabel = hit.isBlocked ? "🛑 滿載阻塞 (Blocked)" : (hit.isBusy ? "⚡ 正在加工 (Busy)" : "⏳ 等待上游來料 (Starved)");
+  tip.innerHTML = `
+    <div style="font-weight:800; color:#38bdf8; margin-bottom:4px;">${stCfg.name}</div>
+    <div>當前狀態：<b>${stateLabel}</b></div>
+    <div>平均 CT：<b>${stCfg.ct} 秒</b> (CV: ${stCfg.cv})</div>
+    <div>全回合忙碌率：<b>${pct(repSt.busy)}</b> ｜ 阻塞率：<b>${pct(repSt.blocked)}</b> ｜ 飢餓率：<b>${pct(repSt.starved)}</b></div>
+  `;
+  tip.style.display = "block";
+  tip.style.left = Math.min(cv.clientWidth - 220, Math.max(10, px + 10)) + "px";
+  tip.style.top = Math.max(10, py - 30) + "px";
+});
+
+function dtStartAnim() {
+  if (dtAnimRaf) cancelAnimationFrame(dtAnimRaf);
+  dtLastFrameMs = performance.now();
+  const step = now => {
+    const dt = (now - dtLastFrameMs) / 1000;
+    dtLastFrameMs = now;
+    if (dtPlaying && dtLast) {
+      const spd = Number(document.getElementById("dtSpdSel").value) || 5;
+      dtSimTime += dt * spd;
+      if (dtSimTime >= dtLast.T) {
+        dtSimTime = dtLast.T;
+        dtPlaying = false;
+        document.getElementById("dtPlayBtn").textContent = "▶ 重播";
+      }
+      drawAt(dtSimTime);
+    }
+    dtAnimRaf = requestAnimationFrame(step);
+  };
+  dtAnimRaf = requestAnimationFrame(step);
+}
+
+document.getElementById("dtPlayBtn").onclick = () => {
+  if (!dtLast) return;
+  if (dtSimTime >= dtLast.T) dtSimTime = 0;
+  dtPlaying = !dtPlaying;
+  document.getElementById("dtPlayBtn").textContent = dtPlaying ? "⏸ 暫停" : "▶ 繼續";
+};
+document.getElementById("dtRstBtn").onclick = () => {
+  dtSimTime = 0;
+  dtPlaying = true;
+  document.getElementById("dtPlayBtn").textContent = "⏸ 暫停";
+  drawAt(0);
+};
+document.getElementById("tl").oninput = e => {
+  if (!dtLast) return;
+  dtPlaying = false;
+  document.getElementById("dtPlayBtn").textContent = "▶ 繼續";
+  dtSimTime = (Number(e.target.value) / 1000) * dtLast.T;
+  drawAt(dtSimTime);
+};
+
+// Buffer 容量敏感度掃描
+function runBufferSweep() {
+  if (!dtModel) return;
+  const edgeIdx = parseInt(document.getElementById("dtSweepEdgeSelect").value, 10) || 0;
+  const caps = [0, 1, 2, 3, 4, 6, 8, 10];
+  const results = caps.map(cap => {
+    const edgesCopy = dtModel.edges.map((e, i) => i === edgeIdx ? { ...e, cap } : { ...e });
+    const r = replicate({
+      stations: dtModel.stations,
+      edges: edgesCopy,
+      horizon: dtModel.H * 60,
+      N: dtModel.N,
+      seed: dtModel.seed
+    }, Math.min(25, dtModel.R));
+    return { cap, thHour: r.th * 3600, wip: r.wipAvg, ft: r.ft };
+  });
+
+  const maxTh = Math.max(1, ...results.map(x => x.thHour));
+  const targetEdge = dtModel.edges[edgeIdx];
+  const edgeLabel = `${dtModel.stations[targetEdge.from].name} → ${dtModel.stations[targetEdge.to].name}`;
+
+  document.getElementById("dtSweepOut").innerHTML = `
+    <div style="font-weight:bold; color:#0f172a; margin-bottom:8px;">緩衝區【${edgeLabel}】不同容量對產出率 (套/小時) 影響：</div>
+    ${results.map(x => `
+      <div class="hb">
+        <span>上限 <b>${x.cap}</b> 件</span>
+        <div class="t"><i style="width:${(x.thHour / maxTh * 100).toFixed(1)}%;"></i></div>
+        <span><b>${x.thHour.toFixed(1)}</b> 套/時</span>
+      </div>
+    `).join("")}
+  `;
+}
+
+// ==================== 14. 啟動入口 ====================
+document.getElementById("groupSelect").onchange = function () {
+  if (urlLockedGroup) { this.value = urlLockedGroup; return; }
+  localStorage.setItem("ie_chair_selected_group", this.value);
+  pendingSelectedTestRound = null;
+  currentTableFilter = "ALL";
+  currentTestRoundFilter = "ALL_TEST";
+  lastLocalModeChangeAt = 0;
+  updateModeButtonsUI();
+  updateFlowViewRoundUI();
+  loadAll(true);
+};
+document.getElementById("loadBtn").onclick = () => loadAll(true);
+
+window.addEventListener("load", async () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  const paramGroup = (urlParams.get("group") || "").trim().toUpperCase();
+  const paramLock = (urlParams.get("lock") || "").trim();
+  const savedGroup = localStorage.getItem("ie_chair_selected_group");
+  const grpSelect = document.getElementById("groupSelect");
+
+  await syncGroupConfigFromCloud();
+
+  if (paramGroup && Array.from(grpSelect.options).some(o => o.value === paramGroup)) {
+    grpSelect.value = paramGroup;
+    localStorage.setItem("ie_chair_selected_group", paramGroup);
+    if (paramGroup !== "ALL" && paramLock !== "0") {
+      bindCurrentGroupUrl();
+    }
+  } else if (savedGroup && Array.from(grpSelect.options).some(o => o.value === savedGroup)) {
+    grpSelect.value = savedGroup;
+  }
+
+  updateAdminUI();
+  await loadAll(true);
+  autoRefreshTimer = setInterval(() => loadAll(false), refreshInterval);
+});
+</script>
+</body>
+</html>
